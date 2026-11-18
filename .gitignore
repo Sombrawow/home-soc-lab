@@ -1,0 +1,29 @@
+# Privados del proyecto
+CLAUDE.md
+ESTADO.md
+.claude/settings.local.json
+
+# Secretos y credenciales
+*.key
+*.pem
+*.p12
+*.crt
+*.conf.local
+.env
+.env.*
+**/wg*.conf
+**/client.keys
+**/authd.pass
+**/*secret*
+**/*password*
+
+# Datos crudos sin sanear (solo se versiona evidence/ saneada)
+raw/
+*.pcap
+*.pcapng
+*.evtx
+*.log
+
+# Sistema
+Thumbs.db
+.DS_Store

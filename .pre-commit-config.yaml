@@ -1,0 +1,9 @@
+# Hooks de pre-commit del Home SOC Lab.
+# Fuente: https://github.com/gitleaks/gitleaks#pre-commit
+#         https://github.com/gitleaks/gitleaks/blob/master/.pre-commit-hooks.yaml
+# La versión (rev) se fija con `pre-commit autoupdate`, no a mano.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
