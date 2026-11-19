@@ -1,0 +1,10 @@
+# Valores de /etc/wazuh-indexer/opensearch.yml que cambian respecto al paquete (Wazuh 4.14.10).
+# El resto queda por defecto (node.name node-1, cluster.name wazuh-cluster, rutas de certificados, nodes_dn...).
+# Fuente: https://documentation.wazuh.com/current/installation-guide/wazuh-indexer/step-by-step.html
+
+# Por defecto venía "0.0.0.0". La guía pide la IP del nodo usada en config.yml al generar los certificados.
+# Consecuencia: el indexer no escucha en localhost, así que el dashboard apunta a esta IP y no a https://localhost:9200.
+network.host: "192.0.2.251"
+
+# Bloqueo de la memoria de la JVM en RAM (nunca a swap). Requiere LimitMEMLOCK=infinity en systemd.
+bootstrap.memory_lock: true
