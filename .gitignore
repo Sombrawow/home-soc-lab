@@ -27,3 +27,6 @@ raw/
 # Sistema
 Thumbs.db
 .DS_Store
+
+# Imágenes de instalación (no se versionan)
+*.iso
