@@ -1,0 +1,44 @@
+{
+  "_comentario": "Alerta real de F4 (2026-11-22), saneada: host del manager sustituido por el alias SRV-01, IP de la LAN por las de documentación RFC 5737 (192.0.2.55 = AND-01) y PID enmascarado. Consulta a http://soc-test-f4.example desde Chrome en Android, en la wifi de casa y sin túnel, con 'Usar DNS seguro' de Chrome y 'DNS privado' de Android desactivados. Con los dos activados, la consulta no llegó a dnsmasq (ver docs/adr/006 y el informe).",
+  "alerta": {
+    "predecoder": {
+      "hostname": "dnsmasq[PID]:",
+      "timestamp": "Nov 22 16:05:35"
+    },
+    "agent": {
+      "name": "SRV-01",
+      "id": "000"
+    },
+    "manager": {
+      "name": "SRV-01"
+    },
+    "data": {
+      "dns_qtype": "A",
+      "srcip": "192.0.2.55",
+      "dns_query": "soc-test-f4.example"
+    },
+    "rule": {
+      "firedtimes": 2,
+      "mail": false,
+      "level": 3,
+      "description": "dnsmasq: consulta al dominio de prueba del laboratorio soc-test-f4.example desde 192.0.2.55.",
+      "groups": [
+        "dns",
+        "dnsmasq",
+        "soc_test"
+      ],
+      "id": "100202"
+    },
+    "decoder": {
+      "name": "dnsmasq-soc"
+    },
+    "full_log": "Nov 22 16:05:35 dnsmasq[PID]: query[A] soc-test-f4.example from 192.0.2.55",
+    "input": {
+      "type": "log"
+    },
+    "@timestamp": "2026-11-22T16:05:36.444Z",
+    "location": "/var/log/dnsmasq.log",
+    "id": "1795363536.6179566",
+    "timestamp": "2026-11-22T16:05:36.444+0000"
+  }
+}
