@@ -59,7 +59,7 @@ Motivos:
 ## Consecuencias
 
 - Hay que añadir el bloque `localfile` del canal Sysmon al agente de cada equipo Windows. Se incluirá en `scripts/enroll-windows.*` (o en un `agent.conf` de grupo en el manager, decisión de F2).
-- **Volumen:** sin medir. Tras desplegar en LAPTOP, se cuentan los eventos Sysmon por hora en el indexer antes de extenderlo a PC-01 y PC-02. Si el volumen amenaza el disco (ADR-003, ISM de 90 días), se añaden exclusiones documentadas.
+- **Volumen:** sin medir. Tras desplegar en LAPTOP, se cuentan los eventos Sysmon por hora en el indexer antes de extenderlo a PC-02. Si el volumen amenaza el disco (ADR-003, ISM de 90 días), se añaden exclusiones documentadas.
 - **Falsos positivos y ruido:** el perfil *balanced* incluye exclusiones genéricas. El ruido propio del laboratorio (Hyper-V, WSL, Docker, Portmaster, el script de examen) se afinará con exclusiones versionadas.
 - **Actualización:** si se cambia la configuración (`sysmon64 -c`), se anota la versión nueva y su sha256. Al actualizar Sysmon, se comprueba la compatibilidad del esquema.
 - **Reversión:** `sysmon64 -u` desinstala el servicio y el driver. Después se quita el bloque `localfile` del agente.
