@@ -1,6 +1,7 @@
 # ADR-001: Ubicación de los componentes del SIEM
 
 - **Estado:** aceptado
+- **Revisado:** 2026-11-22 (prueba de hueco movida de F1 a F2, decisión de Javier G.)
 - **Fecha:** 2026-11-19
 - **Decide:** Javier G.
 
@@ -84,7 +85,9 @@ Lo anterior es una inferencia de la documentación, no una prueba:
 - El manager comprime `alerts.json` a diario. Ver https://documentation.wazuh.com/current/user-manual/manager/event-logging.html.
 - Filebeat cierra el *harvester* de un archivo borrado (`close_removed`, activo por defecto). Ver https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-log; es documentación 9.0+, mientras que Wazuh usa Filebeat-OSS 7.10.2, sin verificar si hay diferencias.
 
-Esas alertas siguen en disco, comprimidas, en `/var/ossec/logs/alerts/` de SRV-01. **Se comprobará en F1** apagando el indexer más de 24 h.
+Esas alertas siguen en disco, comprimidas, en `/var/ossec/logs/alerts/` de SRV-01. **Se comprobará en F2** apagando el indexer más de 24 h, con un apagado ordenado de la VM que cruce la medianoche UTC. Al principio estaba prevista en F1; Javier G. decidió aplazarla a F2 el 2026-11-22 para no bloquear el cierre de F1 hasta que el portátil pase un día entero apagado.
+
+Datos parciales de F1 (2026-11-22): con la VM apagada 1 h 23 min dentro del mismo día, las alertas del tramo apagado aparecieron en el indexer en menos de 30 s después de que volviera (no contrastado con el recuento de `alerts.json` del manager). No dice nada del caso crítico, la rotación diaria de `alerts.json` con el indexer apagado. Al apagar el portátil, Hyper-V parece guardar el estado de la VM y restaurarlo (inferido de la continuidad del journal; sin verificar el valor de AutomaticStopAction), así que apagar el portátil no equivale a apagar el indexer.
 
 **Cuántos días aguanta la opción B sin perder indexación** (pregunta de F0): **menos de un día** (*sin verificar empíricamente*). El límite lo marca la rotación diaria de `alerts.json`, no la capacidad de un búfer. No se pudo consultar la configuración concreta del módulo Wazuh de Filebeat (404 en GitHub), que podría cambiar los valores por defecto.
 
@@ -93,7 +96,7 @@ Mitigaciones valoradas y no adoptadas (todas *sin verificar*):
 - una cola persistente en disco de Filebeat (comprobar si existe y es estable en 7.10.2);
 - el indexer 24/7 en otro host.
 
-Si la prueba de F1 muestra que los huecos son frecuentes o grandes, se revisará esta decisión.
+Si la prueba de F2 muestra que los huecos son frecuentes o grandes, se revisará esta decisión.
 
 ## Consecuencias
 
