@@ -1,0 +1,25 @@
+%YAML 1.1
+---
+# Ajustes del laboratorio sobre el suricata.yaml de serie de Suricata 8.0.8 (ADR-006).
+# Se carga con --include, "as if [it] existed at the end of the main configuration file"
+# (https://docs.suricata.io/en/suricata-8.0.8/command-line-options.html). El archivo de serie no se
+# toca, así que el paquete se puede actualizar sin conflictos de conffile.
+# Comprobado con `suricata --dump-config` en SRV-01 (2026-11-22): el include SUSTITUYE la clave de
+# primer nivel entera, no la combina. af-packet queda solo con eno1 y wg0 (desaparece el eth0 de
+# serie, que es lo que se busca). Pero un `vars:` aquí borraba EXTERNAL_NET y el resto de grupos, y
+# las reglas ET fallaban ("Variable EXTERNAL_NET is not defined"). Por eso HOME_NET va con --set en
+# el drop-in de systemd, y aquí solo queda af-packet.
+# Direcciones de ejemplo (RFC 5737) en el repositorio; en SRV-01 van las reales.
+
+af-packet:
+  # Interfaz LAN de SRV-01. Sin port mirroring solo ve el tráfico de SRV-01 y el broadcast.
+  - interface: eno1
+    cluster-id: 98
+    cluster-type: cluster_flow
+    defrag: yes
+  # Túnel WireGuard, entero, incluidos los peers de amigos (ADR-006, punto 3: consentimiento confirmado
+  # por Javier G. el 2026-11-22). El filtro BPF que los excluía se quitó ese mismo día.
+  - interface: wg0
+    cluster-id: 97
+    cluster-type: cluster_flow
+    defrag: yes

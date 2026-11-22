@@ -1,0 +1,82 @@
+{
+  "_comentario": "Alerta real de F3 (2026-11-22), saneada: host del manager sustituido por el alias SRV-01, IP de la LAN por las de documentación RFC 5737 (192.0.2.16 = SRV-01, 192.0.2.32 = LAPTOP) y MAC enmascaradas si las hubiera. Prueba: un único datagrama UDP con 'uid=0(root) gid=0(root) groups=0(root)' de SRV-01 al puerto 9 (discard) de LAPTOP con nc, porque testmynids.org dejó de servir el contenido de prueba (dominio aparcado). Firma ET/GPL 2100498, decodificada por Wazuh con la regla 86601.",
+  "alerta": {
+    "agent": {
+      "name": "SRV-01",
+      "id": "000"
+    },
+    "manager": {
+      "name": "SRV-01"
+    },
+    "data": {
+      "app_proto": "failed",
+      "ip_v": "4",
+      "in_iface": "eno1",
+      "src_ip": "192.0.2.16",
+      "src_port": "37769",
+      "event_type": "alert",
+      "alert": {
+        "severity": "2",
+        "signature_id": "2100498",
+        "rev": "7",
+        "metadata": {
+          "updated_at": [
+            "2019_07_26"
+          ],
+          "confidence": [
+            "Medium"
+          ],
+          "created_at": [
+            "2010_09_23"
+          ],
+          "signature_severity": [
+            "Informational"
+          ]
+        },
+        "gid": "1",
+        "signature": "GPL ATTACK_RESPONSE id check returned root",
+        "action": "allowed",
+        "category": "Potentially Bad Traffic"
+      },
+      "flow_id": "674037180067429.000000",
+      "dest_ip": "192.0.2.32",
+      "proto": "UDP",
+      "dest_port": "9",
+      "pkt_src": "wire/pcap",
+      "flow": {
+        "src_ip": "192.0.2.16",
+        "src_port": "37769",
+        "pkts_toserver": "1",
+        "dest_ip": "192.0.2.32",
+        "start": "2026-11-22T15:30:26.156936+0000",
+        "bytes_toclient": "0",
+        "bytes_toserver": "81",
+        "pkts_toclient": "0",
+        "dest_port": "9"
+      },
+      "timestamp": "2026-11-22T15:30:26.156936+0000",
+      "direction": "to_server"
+    },
+    "rule": {
+      "firedtimes": 101,
+      "mail": false,
+      "level": 3,
+      "description": "Suricata: Alert - GPL ATTACK_RESPONSE id check returned root",
+      "groups": [
+        "ids",
+        "suricata"
+      ],
+      "id": "86601"
+    },
+    "decoder": {
+      "name": "json"
+    },
+    "input": {
+      "type": "log"
+    },
+    "@timestamp": "2026-11-22T15:30:27.941Z",
+    "location": "/var/log/suricata/eve.json",
+    "id": "1795361427.5232889",
+    "timestamp": "2026-11-22T15:30:27.941+0000"
+  }
+}

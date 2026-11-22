@@ -31,7 +31,7 @@ Datos de partida:
 
 ## Consecuencias
 
-- Un intento de enrolado con contraseña incorrecta lo rechaza el manager, y el agente lo registra como `ERROR: Invalid password. Unable to add agent (from manager)` (visto en LAPTOP el 2026-11-22). Sin verificar qué deja el manager en su propio log. Es una fuente candidata para F6: indica un agente no autorizado.
+- Un intento de enrolado con contraseña incorrecta lo rechaza el manager, y el agente lo registra como `ERROR: Invalid password. Unable to add agent (from manager)` (visto en LAPTOP el 2026-11-22). En el manager queda `wazuh-authd: ERROR: Invalid password provided by <IP>. Closing connection.` (visto el 2026-11-22 durante los primeros intentos de SIEM-VM). Es una fuente candidata para F6: indica un agente no autorizado.
 - Cambiar la contraseña obliga a actualizarla en el gestor de Javier G. Previsiblemente no afecta a los agentes ya enrolados, que usan su `client.keys` (sin verificar).
 - PC-02 queda pendiente, a la espera de que Javier G. pueda acceder al equipo.
 - Si SRV-01 se compromete, el agente 000 y el manager caen juntos: es la limitación que ya declara ADR-001.

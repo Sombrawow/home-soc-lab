@@ -1,0 +1,47 @@
+<!--
+  Reglas para el DNS de SRV-01 (dnsmasq). Decodificador: dnsmasq_decoders.xml.
+  Instalación: /var/ossec/etc/rules/dns_rules.xml (rule_dir etc/rules). Rango de IDs: 100200-100219.
+
+  Volumen medido (2026-11-22): ~570 consultas/hora, ~13 700 al día. Por eso la actividad normal va a
+  nivel 0, que se procesa pero no genera alerta. Solo alertan los casos de interés.
+
+  Sintaxis: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+-->
+
+<group name="dns,dnsmasq,">
+
+  <!-- Agrupación: cualquier línea decodificada de dnsmasq. -->
+  <rule id="100200" level="0">
+    <decoded_as>dnsmasq-soc</decoded_as>
+    <description>dnsmasq: actividad DNS.</description>
+  </rule>
+
+  <!-- Consulta de un cliente (solo las líneas query[...] tienen dns_qtype). -->
+  <rule id="100201" level="0">
+    <if_sid>100200</if_sid>
+    <field name="dns_qtype">\w</field>
+    <description>dnsmasq: consulta DNS $(dns_qtype) $(dns_query) desde $(srcip).</description>
+  </rule>
+
+  <!--
+    Consulta al dominio de prueba del laboratorio (soc-test-*.example; .example está reservado por la
+    RFC 2606 y nunca resuelve). Es la alerta de validación de F3 y F4: demuestra que una consulta
+    DNS concreta de un cliente llega al SIEM.
+    Prueba: nslookup soc-test-f3.example <IP_DNS>
+    Falsos positivos: ninguno esperado; el dominio solo se usa en pruebas.
+  -->
+  <rule id="100202" level="3">
+    <if_sid>100201</if_sid>
+    <field name="dns_query" type="pcre2">(?i)^soc-test-[a-z0-9-]+\.example$</field>
+    <description>dnsmasq: consulta al dominio de prueba del laboratorio $(dns_query) desde $(srcip).</description>
+    <group>soc_test,</group>
+  </rule>
+
+  <!-- Respuesta NXDOMAIN (base para una regla de frecuencia contra DGA en F6). -->
+  <rule id="100203" level="0">
+    <if_sid>100200</if_sid>
+    <field name="dns_answer">^NXDOMAIN$</field>
+    <description>dnsmasq: NXDOMAIN para $(dns_query).</description>
+  </rule>
+
+</group>

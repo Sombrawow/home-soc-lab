@@ -1,0 +1,53 @@
+<!--
+  Decodificador propio para el log de consultas de dnsmasq (log-queries + log-facility=<archivo>).
+  Wazuh 4.14.10 no incluye decodificador de dnsmasq (grep en /var/ossec/ruleset, 2026-11-22).
+
+  Formato real (SRV-01, 2026-11-22), sin hostname. Direcciones de ejemplo (RFC 5737) y PID enmascarado:
+    Nov 22 14:47:21 dnsmasq[PID]: query[A] soc-test-f3.example from 192.0.2.16
+    Nov 22 14:47:21 dnsmasq[PID]: forwarded soc-test-f3.example to 127.0.0.1#5453
+    Nov 22 14:47:21 dnsmasq[PID]: reply soc-test-f3.example is NXDOMAIN
+    Nov 22 14:47:58 dnsmasq[PID]: cached soc-test-f3.example is NXDOMAIN
+
+  Como la línea no lleva hostname, el predecodificador toma "dnsmasq[PID]:" como hostname y deja
+  program_name vacío (comprobado con wazuh-logtest). Por eso el decodificador no se ancla en program_name,
+  sino con un prematch sobre el inicio del mensaje.
+
+  Instalación: /var/ossec/etc/decoders/dnsmasq_decoders.xml (decoder_dir etc/decoders).
+  Sintaxis: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/decoders.html
+  Se usa PCRE2 (type="pcre2", soportado en prematch y regex según la página de sintaxis) en lugar de
+  OS_Regex. El primer intento, con OS_Regex y la alternancia "^query[|^reply ...", no coincidió en
+  wazuh-logtest (2026-11-22). Los patrones no se anclan con ^ para que funcionen tanto si el mensaje
+  empieza por "query[" como si conserva el prefijo "dnsmasq[PID]: ".
+-->
+
+<decoder name="dnsmasq-soc">
+  <prematch type="pcre2">(?:^|\s)(?:query\[[^\]]+\] \S+ from |reply \S+ is |cached \S+ is |forwarded \S+ to )</prematch>
+</decoder>
+
+<!-- query[TIPO] NOMBRE from IP_CLIENTE -->
+<decoder name="dnsmasq-soc">
+  <parent>dnsmasq-soc</parent>
+  <regex type="pcre2">query\[([^\]]+)\] (\S+) from (\S+)$</regex>
+  <order>dns_qtype, dns_query, srcip</order>
+</decoder>
+
+<!-- reply NOMBRE is RESPUESTA (respuesta del upstream) -->
+<decoder name="dnsmasq-soc">
+  <parent>dnsmasq-soc</parent>
+  <regex type="pcre2">(?:^|\s)reply (\S+) is (.+)$</regex>
+  <order>dns_query, dns_answer</order>
+</decoder>
+
+<!-- cached NOMBRE is RESPUESTA (respuesta desde la caché de dnsmasq) -->
+<decoder name="dnsmasq-soc">
+  <parent>dnsmasq-soc</parent>
+  <regex type="pcre2">(?:^|\s)cached (\S+) is (.+)$</regex>
+  <order>dns_query, dns_answer</order>
+</decoder>
+
+<!-- forwarded NOMBRE to SERVIDOR#PUERTO -->
+<decoder name="dnsmasq-soc">
+  <parent>dnsmasq-soc</parent>
+  <regex type="pcre2">(?:^|\s)forwarded (\S+) to (\S+)$</regex>
+  <order>dns_query, dns_upstream</order>
+</decoder>

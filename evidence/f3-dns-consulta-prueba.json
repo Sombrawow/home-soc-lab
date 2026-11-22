@@ -1,0 +1,44 @@
+{
+  "_comentario": "Alerta real de F3 (2026-11-22), saneada: host del manager sustituido por el alias SRV-01, IP de la LAN por las de documentación RFC 5737 (192.0.2.32 = LAPTOP, 192.0.2.16 = SRV-01) y PID enmascarado. Generada con 'nslookup soc-test-f3.example <IP_DNS>' desde LAPTOP. Regla 100202 de detections/wazuh/dns_rules.xml, decodificador detections/wazuh/dnsmasq_decoders.xml.",
+  "alerta": {
+    "predecoder": {
+      "hostname": "dnsmasq[PID]:",
+      "timestamp": "Nov 22 15:02:19"
+    },
+    "agent": {
+      "name": "SRV-01",
+      "id": "000"
+    },
+    "manager": {
+      "name": "SRV-01"
+    },
+    "data": {
+      "dns_qtype": "A",
+      "srcip": "192.0.2.32",
+      "dns_query": "soc-test-f3.example"
+    },
+    "rule": {
+      "firedtimes": 7,
+      "mail": false,
+      "level": 3,
+      "description": "dnsmasq: consulta al dominio de prueba del laboratorio soc-test-f3.example desde 192.0.2.32.",
+      "groups": [
+        "dns",
+        "dnsmasq",
+        "soc_test"
+      ],
+      "id": "100202"
+    },
+    "decoder": {
+      "name": "dnsmasq-soc"
+    },
+    "full_log": "Nov 22 15:02:19 dnsmasq[PID]: query[A] soc-test-f3.example from 192.0.2.32",
+    "input": {
+      "type": "log"
+    },
+    "@timestamp": "2026-11-22T15:02:21.177Z",
+    "location": "/var/log/dnsmasq.log",
+    "id": "1795359741.4574403",
+    "timestamp": "2026-11-22T15:02:21.177+0000"
+  }
+}
