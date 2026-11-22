@@ -1,0 +1,92 @@
+{
+  "_comentario": "Alerta real de F2 (2026-11-22), saneada: nombres de host sustituidos por sus alias (SRV-01, LAPTOP) y GUID enmascarados. Origen: wazuh-alerts-4.x-2026.11.22, consultada en el indexer. Primer Sysmon EventID 1 de LAPTOP. Falso positivo conocido: el propio wazuh-agent.exe ejecuta 'net user' (inventario) y dispara la regla 92031 (T1087).",
+  "alerta": {
+    "agent": {
+      "name": "LAPTOP",
+      "id": "001"
+    },
+    "manager": {
+      "name": "SRV-01"
+    },
+    "data": {
+      "win": {
+        "eventdata": {
+          "originalFileName": "net.exe",
+          "image": "C:\\\\Windows\\\\SysWOW64\\\\net.exe",
+          "product": "Microsoft® Windows® Operating System",
+          "parentProcessGuid": "{GUID-ENMASCARADO}",
+          "description": "Net Command",
+          "logonGuid": "{GUID-ENMASCARADO}",
+          "parentCommandLine": "\\\"C:\\\\Program Files (x86)\\\\ossec-agent\\\\wazuh-agent.exe\\\"",
+          "processGuid": "{GUID-ENMASCARADO}",
+          "logonId": "0x3e7",
+          "parentProcessId": "22220",
+          "processId": "12772",
+          "currentDirectory": "C:\\\\Program Files (x86)\\\\ossec-agent\\\\",
+          "utcTime": "2026-11-22 13:51:15.898",
+          "hashes": "SHA1=898EA6CF28BAA8E35FD604A218CB4AC1DB63CF9A,MD5=D4E7A009D386934803364C2D69ED465B,SHA256=E7A3A04DB13F7D5E65DB45DBED99B80C9AD9907BEEBA3416E2E5428E1EFB791E,IMPHASH=559D4014B9861D37E317DED7FD6BC691",
+          "parentImage": "C:\\\\Program Files (x86)\\\\ossec-agent\\\\wazuh-agent.exe",
+          "ruleName": "technique_id=T1087.001,technique_name=Local Account",
+          "company": "Microsoft Corporation",
+          "commandLine": "net user",
+          "integrityLevel": "System",
+          "fileVersion": "10.0.26100.7019 (WinBuild.160101.0800)",
+          "user": "NT AUTHORITY\\\\SYSTEM",
+          "terminalSessionId": "0",
+          "parentUser": "NT AUTHORITY\\\\SYSTEM"
+        },
+        "system": {
+          "eventID": "1",
+          "keywords": "0x8000000000000000",
+          "providerGuid": "{GUID-ENMASCARADO}",
+          "level": "4",
+          "channel": "Microsoft-Windows-Sysmon/Operational",
+          "opcode": "0",
+          "message": "\"Process Create:\r\nRuleName: technique_id=T1087.001,technique_name=Local Account\r\nUtcTime: 2026-11-22 13:51:15.898\r\nProcessGuid: {GUID-ENMASCARADO}\r\nProcessId: 12772\r\nImage: C:\\Windows\\SysWOW64\\net.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net.exe\r\nCommandLine: net user\r\nCurrentDirectory: C:\\Program Files (x86)\\ossec-agent\\\r\nUser: NT AUTHORITY\\SYSTEM\r\nLogonGuid: {GUID-ENMASCARADO}\r\nLogonId: 0x3E7\r\nTerminalSessionId: 0\r\nIntegrityLevel: System\r\nHashes: SHA1=898EA6CF28BAA8E35FD604A218CB4AC1DB63CF9A,MD5=D4E7A009D386934803364C2D69ED465B,SHA256=E7A3A04DB13F7D5E65DB45DBED99B80C9AD9907BEEBA3416E2E5428E1EFB791E,IMPHASH=559D4014B9861D37E317DED7FD6BC691\r\nParentProcessGuid: {GUID-ENMASCARADO}\r\nParentProcessId: 22220\r\nParentImage: C:\\Program Files (x86)\\ossec-agent\\wazuh-agent.exe\r\nParentCommandLine: \"C:\\Program Files (x86)\\ossec-agent\\wazuh-agent.exe\"\r\nParentUser: NT AUTHORITY\\SYSTEM\"",
+          "version": "5",
+          "systemTime": "2026-11-22T13:51:15.9103383Z",
+          "eventRecordID": "814",
+          "threadID": "19676",
+          "computer": "LAPTOP",
+          "task": "1",
+          "processID": "12760",
+          "severityValue": "INFORMATION",
+          "providerName": "Microsoft-Windows-Sysmon"
+        }
+      }
+    },
+    "rule": {
+      "firedtimes": 1,
+      "mail": false,
+      "level": 3,
+      "description": "Discovery activity executed",
+      "groups": [
+        "sysmon",
+        "sysmon_eid1_detections",
+        "windows"
+      ],
+      "mitre": {
+        "technique": [
+          "Account Discovery"
+        ],
+        "id": [
+          "T1087"
+        ],
+        "tactic": [
+          "Discovery"
+        ]
+      },
+      "id": "92031"
+    },
+    "decoder": {
+      "name": "windows_eventchannel"
+    },
+    "input": {
+      "type": "log"
+    },
+    "@timestamp": "2026-11-22T13:51:27.039Z",
+    "location": "EventChannel",
+    "id": "1795355487.246105",
+    "timestamp": "2026-11-22T13:51:27.039+0000"
+  }
+}

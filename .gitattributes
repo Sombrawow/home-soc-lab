@@ -1,0 +1,5 @@
+# Archivos de terceros verificados por sha256: git no debe tocar sus finales de línea.
+configs/windows/sysmon/*.xml -text
+# Scripts: LF para bash (un CRLF rompe la ejecución en Linux), CRLF para PowerShell 5.1.
+*.sh  text eol=lf
+*.ps1 text eol=crlf
