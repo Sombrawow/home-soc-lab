@@ -1,5 +1,5 @@
 {
-  "_comentario": "Alerta real de F4 (2026-11-22), saneada: host del manager sustituido por el alias SRV-01, IP de la LAN por las de documentación RFC 5737 (192.0.2.55 = AND-01) y PID enmascarado. Consulta a http://soc-test-f4.example desde Chrome en Android, en la wifi de casa y sin túnel, con 'Usar DNS seguro' de Chrome y 'DNS privado' de Android desactivados. Con los dos activados, la consulta no llegó a dnsmasq (ver docs/adr/006 y el informe).",
+  "_comentario": "Alerta real de F4 (2026-11-22), saneada: host del manager sustituido por el alias SRV-01, IP de la LAN por las de documentación RFC 5737 (192.0.2.55 = AND-01) y PID enmascarado. Consulta a http://soc-test-f4.example desde Chrome en Android, en la wifi de casa y sin túnel, con 'Usar DNS seguro' de Chrome y 'DNS privado' de Android desactivados. Con los dos activados, la consulta no llegó a dnsmasq (ver docs/adr/006-dns-y-suricata.md).",
   "alerta": {
     "predecoder": {
       "hostname": "dnsmasq[PID]:",
