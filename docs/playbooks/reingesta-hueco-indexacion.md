@@ -48,7 +48,7 @@ sudo filebeat test config              # Config OK
 sudo systemctl restart filebeat
 ```
 
-Cada alerta acabó en el índice diario de su `timestamp`, no en el del día de la reingesta, y la política ISM de 90 días se aplicó a los índices nuevos. Está comprobado en la ejecución del 2026-11-30 ([evidencia](../../evidence/f2-reingesta-hueco.md): índices del 25 al 29 con los recuentos de los archivos y 0 documentos anteriores en el del 30). La nota de la documentación oficial ("will have a creation date of the day when the restoration is performed") se refiere a la fecha de creación del índice, no al índice de destino.
+Cada alerta acabó en el índice diario de su `timestamp`, no en el del día de la reingesta, y la política ISM de 90 días se aplicó a los índices nuevos. Está comprobado en la ejecución del 2026-11-30 ([evidencia](../../evidence/f2-reingesta-hueco.md): índices del 25 al 29 con los recuentos de los archivos y 0 documentos anteriores en el del 30). La nota de la documentación oficial ("will have a creation date of the day when the restoration is performed") se refiere a la fecha de creación del índice, no al índice de destino. Consecuencia probable: la política ISM (`min_index_age: 90d`, [política](../../configs/siem-vm/wazuh-indexer/ism-wazuh-alerts-90d.json)) cuenta la edad desde la creación, así que los índices recuperados vivirán 90 días desde la reingesta y no desde la fecha de sus datos (sin verificar en la documentación de OpenSearch).
 
 ## 5. Verificar y limpiar
 
