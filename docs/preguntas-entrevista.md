@@ -39,4 +39,46 @@ Medí el portátil durante 2 h 40 min de uso normal y la mediana de RAM libre er
 - **Secretos fuera de la pantalla, con un fallo.** Las contraseñas se generaron en cada host y pasaron entre máquinas por SSH, sin mostrarse en pantalla ni quedar en el historial (`read -s`, keystores de Filebeat, del dashboard y del manager). Tres días después, al revisar el archivo de contraseñas del indexer con un filtro de enmascarado que no coincidía con su formato real, las 7 se mostraron en claro en la sesión de trabajo. Lo registré como incidente y hay una rotación pendiente. Lección: un filtro de enmascarado se prueba primero con datos falsos, o se extrae solo el campo necesario sin imprimir nada.
 - **Firewall.** Cerré el indexer para que solo acepte conexiones desde el servidor ([firewall de la VM](../configs/siem-vm/ufw-reglas.sh)).
 
+## F2 — Agentes
+
+### 1. ¿Cómo evitas que cualquiera de la red registre un agente falso y meta eventos en tu SIEM?
+
+El servicio de enrolado del manager (authd, TCP 1515) venía sin contraseña, y el puerto está abierto a la LAN. Cualquier equipo podía darse de alta como agente y llenar el SIEM de eventos falsos, o suplantar a un equipo real. Activé el enrolado con contraseña: aleatoria, generada en el propio servidor y en un archivo legible solo por root y el grupo de Wazuh. Mis scripts la piden de forma interactiva, nunca en la línea de comandos (quedaría en el historial y en la lista de procesos), y borran el archivo al terminar ([ADR-005](adr/005-agentes-y-enrolado.md), decisión 2; [`scripts/enroll-linux.sh`](../scripts/enroll-linux.sh), [`scripts/enroll-windows.ps1`](../scripts/enroll-windows.ps1)). Un intento con la contraseña equivocada deja en el log del manager "Invalid password provided by <IP>", que servirá de fuente para una regla de detección. Para un entorno mayor, el siguiente paso sería verificar cada agente con un certificado de la CA interna.
+
+### 2. ¿Por qué elegiste sysmon-modular como configuración de Sysmon?
+
+Comparé las dos configuraciones de comunidad más usadas. La de SwiftOnSecurity no se actualiza desde 2021 y no mapea a MITRE ATT&CK. Su propio autor remite a sysmon-modular como una versión más completa. sysmon-modular está mantenida, tiene licencia MIT (se puede versionar en el repositorio) y etiqueta cada evento con la técnica ATT&CK. Usé el perfil *balanced*, el punto de partida que recomienda su autor, porque los perfiles más verbosos no caben en los recursos que medí ([ADR-004](adr/004-configuracion-sysmon.md)). Un matiz importante: que un evento lleve la etiqueta de una técnica significa que tengo telemetría útil, no que la técnica esté detectada. La detección depende de las reglas. La prueba de que funciona: un EventID 1 (creación de proceso) de LAPTOP visible en el SIEM ([evidencia](../evidence/f2-sysmon-eid1-laptop.json)).
+
+### 3. Tu indexer estuvo apagado cinco días. ¿Qué perdiste y cómo lo recuperaste?
+
+La VM del indexer se cayó de golpe durante varios días. El manager siguió detectando todo el tiempo, pero al volver solo se indexó el día en curso: del 25 al 29 de noviembre no había ningún índice. Filebeat reenvía el `alerts.json` activo, pero los días que el manager ya ha rotado y comprimido no los vuelve a leer. Eso confirmó con datos lo que había previsto en el diseño: el modelo híbrido aguanta menos de un día de apagado sin perder indexación ([ADR-001](adr/001-ubicacion-siem.md)). Lo recuperé con el procedimiento oficial de Wazuh: extraje el rango de los archivos comprimidos y se lo pasé a Filebeat como ruta temporal. Antes comprobé que el día anterior al hueco estaba completo, para no duplicar nada, y después que cada día tenía en el indexer exactamente las mismas alertas que en el archivo: 32 583 en total ([evidencia](../evidence/f2-reingesta-hueco.md)). Lo dejé escrito como playbook ([reingesta](playbooks/reingesta-hueco-indexacion.md)), con un límite claro: pasados 30 días de retención en el manager, el hueco ya no se puede recuperar.
+
+## F3 — Red y DNS
+
+### 1. No tienes port mirroring. ¿Qué ve realmente tu IDS?
+
+Suricata corre en el servidor, sobre la interfaz de la LAN y sobre la del túnel WireGuard. Ve el tráfico que entra o sale del servidor, todo lo que pasa por el túnel y el broadcast de la LAN. No ve el tráfico entre los demás equipos y el router, porque ese tráfico nunca pasa por el servidor. Lo único que sí veo de toda la LAN es el DNS, porque el servidor es el DNS de la casa. Lo declaro como limitación ([ADR-006](adr/006-dns-y-suricata.md), Contexto y Consecuencias). En una empresa pondría el sensor en un puerto SPAN o en un TAP del enlace troncal. Elegí Suricata 8 del PPA oficial y no la 7 de Ubuntu, porque la versión de la distribución tenía CVE sin evaluar y un IDS analiza justo el tráfico menos confiable. Limité el PPA con apt pinning para que no pudiera actualizar otros paquetes de producción.
+
+### 2. ¿Cómo hiciste el tuning de Suricata sin perder capacidad de detección?
+
+Con datos, no a ojo. Conté las alertas por firma y, para cada una, de qué IP salían y hacia dónde iban. Dos firmas eran casi todo el ruido: 788 alertas de TCP Fast Open, todas desde Quad9 (el resolvedor cifrado que usa el servidor), y 27 de DNS dinámico, todas del cliente de No-IP del propio servidor. No las desactivé. Las suprimí solo para ese origen ([`threshold.config`](../configs/srv-01/suricata/threshold.config)). La misma firma de DNS dinámico desde otro equipo sí me interesa, porque el DNS dinámico es infraestructura habitual de C2, y datos TFO desde otra IP pueden indicar un intento de evasión. Después comprobé que en dos horas no volvieron a aparecer y que Suricata seguía alertando con otras firmas ([ADR-006](adr/006-dns-y-suricata.md), decisión 6). Desactivar del todo lo reservo para firmas sin valor en mi red, como la de Ethertype desconocido (capa 2, sin IP), que era el 95 % de las alertas en los primeros minutos con Suricata en marcha.
+
+### 3. Tu DNS hace unas 13 700 consultas al día. ¿Las mandas todas al SIEM?
+
+No. Wazuh no trae decodificador para dnsmasq, así que lo escribí yo. Como el predecodificador de syslog interpretaba `dnsmasq[PID]:` como si fuera el hostname, tuve que anclarlo con un patrón PCRE2 sobre el mensaje. Mi primer intento no coincidía, y lo vi en `wazuh-logtest` antes de desplegar ([decodificador](../detections/wazuh/dnsmasq_decoders.xml)). La actividad normal la clasifico a nivel 0: el manager la procesa y la puede usar para correlacionar, pero no la indexa. Solo alertan los casos de interés: por ahora, el dominio de prueba; más adelante, los dominios de las listas de threat intel y los picos de NXDOMAIN ([reglas](../detections/wazuh/dns_rules.xml)). Indexar todo sería volumen sin valor de detección en un indexer con disco limitado. También tuve que cambiar la prueba de validación: el dominio de prueba clásico de IDS estaba aparcado y ya no devolvía el contenido que dispara la firma. Lo sustituí por un datagrama UDP propio que dispara la firma 2100498 ([evidencia](../evidence/f3-suricata-2100498.json)).
+
+## F4 — Android
+
+### 1. ¿Qué visibilidad tienes de un móvil que no admite agente?
+
+Solo la de red: sus consultas DNS cuando usa el DNS de la casa y, si sale por el túnel WireGuard, lo que Suricata ve en esa interfaz. No veo procesos, apps ni archivos. Lo validé con una consulta a un dominio de prueba desde el navegador del móvil, que apareció en el SIEM ([evidencia](../evidence/f4-dns-movil.json)), y lo declaro como limitación ([ADR-006](adr/006-dns-y-suricata.md), decisión 7).
+
+### 2. Tu primera prueba con el móvil falló. ¿Por qué y qué hiciste?
+
+Con el "DNS privado" de Android en automático, la consulta de prueba no llegó a mi DNS: cero alertas. El router reparte por DHCP, además del mío, un DNS secundario público. Lo más probable, aunque no lo capturé, es que Android cifrara la consulta (DNS sobre TLS) y la enviara a ese servidor. Desactivando el DNS privado de Android y el DNS seguro de Chrome, sí llegó. Es decir, el DNS cifrado del cliente deja ciego a un SIEM que depende del DNS. Valoré quitar el DNS secundario del router (si el servidor cae, toda la casa se queda sin DNS) y configurar cada móvil, incluida la app Rethink, que por defecto manda todo el DNS por DoH a sus propios servidores. Lo descarté porque depende de cada dispositivo y no se puede imponer sin gestión de dispositivos. Lo acepté como limitación declarada ([ADR-006](adr/006-dns-y-suricata.md), decisión 7). La lección para el análisis: un cero en una prueba no demuestra que no haya actividad, puede demostrar que no tienes visibilidad.
+
+### 3. ¿Cómo lo resolverías en una empresa?
+
+Con control, no con la buena voluntad de cada usuario: un MDM que fije el DNS de los dispositivos corporativos, bloqueo del DoT (TCP 853) en el perímetro y bloqueo de los resolvedores DoH públicos conocidos. Así el DNS corporativo es la única salida, y sus logs vuelven a ser una fuente fiable. En mi laboratorio no aplico nada de eso porque no gestiono los móviles de otras personas ni configuro el router, y por eso lo declaro como limitación en lugar de afirmar una visibilidad que no tengo ([ADR-006](adr/006-dns-y-suricata.md), Consecuencias).
+
 Lo que no he resuelto: el navegador no confía en la CA interna, así que hay que importar `root-ca.pem` o aceptar la excepción.

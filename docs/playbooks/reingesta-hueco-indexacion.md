@@ -48,7 +48,7 @@ sudo filebeat test config              # Config OK
 sudo systemctl restart filebeat
 ```
 
-El ingest pipeline de Wazuh coloca cada alerta en el índice diario de su `timestamp`, y la política ISM de 90 días se aplica a los índices nuevos.
+Cada alerta acabó en el índice diario de su `timestamp`, no en el del día de la reingesta, y la política ISM de 90 días se aplicó a los índices nuevos. Está comprobado en la ejecución del 2026-11-30 ([evidencia](../../evidence/f2-reingesta-hueco.md): índices del 25 al 29 con los recuentos de los archivos y 0 documentos anteriores en el del 30). La nota de la documentación oficial ("will have a creation date of the day when the restoration is performed") se refiere a la fecha de creación del índice, no al índice de destino.
 
 ## 5. Verificar y limpiar
 
