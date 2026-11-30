@@ -3,3 +3,5 @@ configs/windows/sysmon/*.xml -text
 # Scripts: LF para bash (un CRLF rompe la ejecución en Linux), CRLF para PowerShell 5.1.
 *.sh  text eol=lf
 *.ps1 text eol=crlf
+# Python: LF; el playbook de reingesta compara su sha256 en SRV-01.
+*.py  text eol=lf
