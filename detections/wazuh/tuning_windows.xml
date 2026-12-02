@@ -1,0 +1,70 @@
+<!--
+  F6 · Ajuste (tuning) de falsos positivos en Windows. NO son detecciones: no cuentan
+  para la meta de F6 y no llevan MITRE. Cada excepción es una regla hija de la regla
+  oficial y exige TODAS sus condiciones, para no ocultar nada fuera del artefacto benigno.
+
+  Origen: triaje del 2026-12-02 sobre 7 días de alertas de LAPTOP (ver ADR-009).
+  Ejemplo de volumen en esos 7 días: 92213 ×2065 (nivel 15), de las que 1528–1529 (según
+  la ventana) eran __PSScriptPolicyTest_*.ps1.
+
+  Nota de escape: en las alertas de Wazuh, los valores de win.eventdata llevan las barras
+  invertidas duplicadas (C:\\Windows\\…). En pcre2, "\\\\" busca esas dos barras literales,
+  igual que las reglas oficiales del ruleset (p. ej. 92213).
+
+  Riesgo residual (aceptado en ADR-009): un atacante podría imitar el artefacto exacto
+  (mismo proceso del sistema, misma ruta y mismo patrón de nombre). Por eso ninguna
+  excepción se basa solo en el nombre del archivo o solo en el proceso.
+
+  Fuente de las reglas padre: ruleset oficial de Wazuh (0800-sysmon_id_*.xml / grupos
+  sysmon_event_*); definición de 92213 citada en https://github.com/wazuh/wazuh/issues/18465
+-->
+<group name="soc_lab,tuning,windows,sysmon,">
+
+  <!-- 92213: PowerShell crea __PSScriptPolicyTest_<8>.<3>.ps1 en %TEMP% del usuario al arrancar
+       (probablemente prueba de la política de ejecución/AppLocker; sin verificar). 1528–1529 de 2065 alertas en 7 días. -->
+  <rule id="100920" level="0">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\(System32|SysWOW64)\\\\WindowsPowerShell\\\\v1\.0\\\\powershell\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^C:\\\\Users\\\\[^\\\\]+\\\\AppData\\\\Local\\\\Temp\\\\__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.psm?1$</field>
+    <description>SOC-LAB tuning: artefacto __PSScriptPolicyTest de PowerShell en %TEMP% (excepción de 92213)</description>
+  </rule>
+
+  <!-- 92205: el mismo artefacto (.ps1 o .psm1) cuando PowerShell corre como SYSTEM
+       (C:\Windows\SystemTemp). 332 de 332 alertas en 7 días. -->
+  <rule id="100921" level="0">
+    <if_sid>92205</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\(System32|SysWOW64)\\\\WindowsPowerShell\\\\v1\.0\\\\powershell\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^C:\\\\Windows\\\\SystemTemp\\\\__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.psm?1$</field>
+    <description>SOC-LAB tuning: artefacto __PSScriptPolicyTest de PowerShell (SYSTEM) en SystemTemp (excepción de 92205)</description>
+  </rule>
+
+  <!-- 92058: mantenimiento programado de la base de compatibilidad (shim DB):
+       svchost.exe lanza exactamente "sdbinst.exe -m -bg". 126 de 127 alertas en 7 días. -->
+  <rule id="100922" level="0">
+    <if_sid>92058</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\svchost\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\sdbinst\.exe -m -bg$</field>
+    <description>SOC-LAB tuning: mantenimiento de la base de compatibilidad (sdbinst -m -bg) (excepción de 92058)</description>
+  </rule>
+
+  <!-- 92151: mscorsvw.exe (compilación nativa NGEN de .NET) carga System.Management.Automation
+       al precompilarla. 218 de 218 alertas en 7 días. -->
+  <rule id="100923" level="0">
+    <if_sid>92151</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\Microsoft\.NET\\\\Framework(64)?\\\\v4\.0\.30319\\\\mscorsvw\.exe$</field>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)\\\\System\.Management\.Automation(\.ni)?\.dll$</field>
+    <description>SOC-LAB tuning: NGEN de .NET (mscorsvw) precompila System.Management.Automation (excepción de 92151)</description>
+  </rule>
+
+  <!-- 92910: acceso a explorer.exe con GrantedAccess exactamente 0x40 (PROCESS_DUP_HANDLE),
+       sin lectura ni escritura de memoria ni creación de hilos. 1425 de 1732 alertas en 7 días
+       (OnVUE, Anki, Discord, instaladores...). Se baja a nivel 3 (Baja) en lugar de 0 para
+       conservar el rastro en el índice. Los accesos con otras máscaras siguen en nivel 12. -->
+  <rule id="100924" level="3">
+    <if_sid>92910</if_sid>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)^C:\\\\Windows\\\\explorer\.exe$</field>
+    <field name="win.eventdata.grantedAccess" type="pcre2">^0x40$</field>
+    <description>SOC-LAB tuning: acceso a explorer.exe solo con PROCESS_DUP_HANDLE (0x40) por $(win.eventdata.sourceImage) (rebaja de 92910)</description>
+  </rule>
+
+</group>

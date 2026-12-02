@@ -1,0 +1,47 @@
+{
+  "_comentario": "F6 · Ajuste de falsos positivos (ADR-009). Reglas 100920–100924 desplegadas en el manager el 2026-12-02 a las 12:03 UTC. Recuentos del indexer (wazuh-alerts-*, agente LAPTOP). Las excepciones de nivel 0 no se indexan, así que la prueba es indirecta: deja de llegar la alerta padre mientras el agente sigue enviando. Rutas de usuario saneadas como <u>.",
+  "validacion_previa": {
+    "_comentario": "Expresiones probadas (motor re de Python) contra todas las alertas de 7 días de la regla padre, antes de desplegar.",
+    "100920_de_92213": {
+      "total_padre": 2065,
+      "capturadas": 1528,
+      "nota": "todas las __PSScriptPolicyTest de la ventana"
+    },
+    "100921_de_92205": {
+      "total_padre": 332,
+      "capturadas": 332
+    },
+    "100922_de_92058": {
+      "total_padre": 127,
+      "capturadas": 126
+    },
+    "100923_de_92151": {
+      "total_padre": 218,
+      "capturadas": 218
+    },
+    "100924_de_92910": {
+      "total_padre": 1732,
+      "capturadas": 1425,
+      "nota": "se rebaja a nivel 3, no se oculta"
+    },
+    "negativos_sinteticos": "7 casos (artefacto escrito por cmd.exe, evil.ps1, powershell.exe fuera de System32, .ps1.exe, sdbinst -q con otra base, explorer con 0x1F0FFF y 0x1410): ninguno capturado"
+  },
+  "antes_2026-12-02_10:00-12:03Z": {
+    "92213_PSScriptPolicyTest": 27,
+    "92205": 9,
+    "92058": 2,
+    "92910": 2,
+    "92151": 0,
+    "alertas_totales_LAPTOP": 361
+  },
+  "despues_2026-12-02_12:04-12:16Z": {
+    "92213_PSScriptPolicyTest": 0,
+    "92205": 0,
+    "92058": 0,
+    "92910": 0,
+    "92151": 0,
+    "alertas_totales_LAPTOP": 19,
+    "prueba_dirigida": "Javier G. abrió Windows PowerShell (sin privilegios) y salió a las ~12:14 UTC: ninguna alerta con __PSScriptPolicyTest. El agente siguió enviando (p. ej., 92200 de zen.exe sobre el archivo de preferencias prefs-1.js de su perfil en AppData/Roaming a las 12:14:06 y 12:14:56).",
+    "_limitacion": "Solo queda demostrada la eficacia de 100920 (27 alertas en 2 h antes, 0 después y prueba dirigida) y, con menos datos, de 100921 (9 en 2 h, 0 después). Para 92058 y 92910 la tasa previa era de 2 en 123 min, y para 92151 de 0: un 0 en 12 min no prueba nada. 100922, 100923 y 100924 quedan SIN CONFIRMAR en el SIEM; se completará con un recuento de 24 h o más que incluya al menos una alerta 100924 saneada (targetImage explorer.exe, grantedAccess 0x40) y la ausencia de 92910 con 0x40."
+  }
+}
