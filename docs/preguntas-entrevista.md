@@ -82,3 +82,17 @@ Con el "DNS privado" de Android en automático, la consulta de prueba no llegó 
 ### 3. ¿Cómo lo resolverías en una empresa?
 
 Con control, no con la buena voluntad de cada usuario: un MDM que fije el DNS de los dispositivos corporativos, bloqueo del DoT en el perímetro (TCP 853, el puerto que fija la [RFC 7858](https://www.rfc-editor.org/rfc/rfc7858)) y bloqueo de los resolvedores DoH públicos conocidos. Así el DNS corporativo es la única salida, y sus logs vuelven a ser una fuente fiable. En mi laboratorio no aplico nada de eso porque no gestiono los móviles de otras personas ni configuro el router, y por eso lo declaro como limitación en lugar de afirmar una visibilidad que no tengo ([ADR-006](adr/006-dns-y-suricata.md), Consecuencias).
+
+## F5 — Panel de alertas por riesgo
+
+### 1. ¿Cómo priorizas las alertas en tu panel?
+
+Con dos ejes. El primero es el riesgo de la alerta, a partir del nivel que Wazuh asigna a cada regla (`rule.level`): Baja 3–6, Media 7–10, Alta 11–13 y Crítica 14–15. El segundo es la criticidad del equipo afectado: alta, media o baja, según lo que aloja ([ADR-007](adr/007-clasificacion-riesgo-panel.md)). La matriz que cruza los dos me dice dónde mirar primero. Una alerta Media en el servidor de producción puede ir antes que una Alta en un PC de juego, porque el nivel lo puso el autor de la regla sin conocer mi entorno. Para validar el panel generé una alerta de prueba de cada nivel y comprobé que cada una caía en su categoría ([evidencia](../evidence/f5-alertas-prueba-clasificacion.json), [captura](../evidence/f5-panel-riesgo.png)).
+
+### 2. ¿De dónde sale la criticidad del activo y qué debilidad tiene?
+
+De una etiqueta de agente (`criticidad`) que Wazuh añade a cada alerta como `agent.labels.criticidad`. La gestiono de forma centralizada en `agent.conf` del manager, con un bloque por equipo, y para el propio manager en su `ossec.conf` ([script de despliegue](../scripts/f5-srv01-desplegar.sh)). La documentación solo habla de etiquetas en agentes, así que comprobé en el indexer que el manager también la recibía. La debilidad es que la etiqueta la pone el propio equipo: quien lo controle podría cambiarla, aunque la configuración central prevalece sobre la local. En una empresa, la criticidad vendría de un inventario de activos (CMDB) y se cruzaría en el SIEM, no en el origen ([ADR-007](adr/007-clasificacion-riesgo-panel.md), Consecuencias).
+
+### 3. ¿Por qué tu panel está versionado como código y no hecho solo a mano en la interfaz?
+
+Porque así se puede reconstruir y revisar. El panel sale de un generador en Python ([generar-panel-riesgo.py](../scripts/generar-panel-riesgo.py)) que produce el ndjson de objetos guardados ([panel-riesgo.ndjson](../configs/dashboards/panel-riesgo.ndjson)). Los tramos de riesgo están definidos una sola vez, así que cambiar la clasificación es cambiar una lista y regenerar. El ndjson no incluye el patrón de índice de Wazuh, solo lo referencia, para que importarlo no sobrescriba el original. Lo validé importándolo en el dashboard: se crearon los 6 objetos y cargaron los 5 paneles.

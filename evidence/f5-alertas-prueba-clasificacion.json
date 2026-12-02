@@ -1,0 +1,92 @@
+{
+  "_comentario": "F5 (2026-12-02). Las 4 alertas de prueba (reglas 100901–100904, detections/wazuh/test/f5_reglas_prueba.xml), generadas en SIEM-VM con logger -t soc-f5-test \"SOC-F5 riesgo=<nivel>\" a las 11:07 UTC, clasificadas en el indexer con los mismos tramos de rule.level que el panel (ADR-007). Cada categoría contiene exactamente su alerta de prueba, con la etiqueta agent.labels.criticidad. Consulta: aggregation filters sobre wazuh-alerts-* restringida a rule.id 100901–100904. Sin datos que sanear (agente con alias, sin IP).",
+  "objetos_importados": {
+    "_comentario": "Comprobado en .kibana tras la importación del ndjson versionado por Javier G. (_version 2, updated_at 2026-12-02T11:34:35.822Z; la primera importación, de las 11:20:26Z, era una versión anterior del panel sin las etiquetas propias). Javier G. confirma que cargan los 5 paneles.",
+    "ids": [
+      "dashboard:soc-f5-panel-riesgo",
+      "visualization:soc-f5-filtros",
+      "visualization:soc-f5-recuento",
+      "visualization:soc-f5-matriz",
+      "visualization:soc-f5-evolucion",
+      "search:soc-f5-tabla"
+    ]
+  },
+  "clasificacion": [
+    {
+      "riesgo": "Baja (3–6)",
+      "alertas": 1,
+      "alerta": {
+        "agent": {
+          "name": "SIEM-VM",
+          "id": "002",
+          "labels": {
+            "criticidad": "alta"
+          }
+        },
+        "rule": {
+          "level": 5,
+          "description": "SOC-LAB F5 prueba: riesgo Baja (nivel 5)",
+          "id": "100901"
+        },
+        "timestamp": "2026-12-02T11:07:35.857+0000"
+      }
+    },
+    {
+      "riesgo": "Media (7–10)",
+      "alertas": 1,
+      "alerta": {
+        "agent": {
+          "name": "SIEM-VM",
+          "id": "002",
+          "labels": {
+            "criticidad": "alta"
+          }
+        },
+        "rule": {
+          "level": 8,
+          "description": "SOC-LAB F5 prueba: riesgo Media (nivel 8)",
+          "id": "100902"
+        },
+        "timestamp": "2026-12-02T11:07:35.860+0000"
+      }
+    },
+    {
+      "riesgo": "Alta (11–13)",
+      "alertas": 1,
+      "alerta": {
+        "agent": {
+          "name": "SIEM-VM",
+          "id": "002",
+          "labels": {
+            "criticidad": "alta"
+          }
+        },
+        "rule": {
+          "level": 12,
+          "description": "SOC-LAB F5 prueba: riesgo Alta (nivel 12)",
+          "id": "100903"
+        },
+        "timestamp": "2026-12-02T11:07:37.846+0000"
+      }
+    },
+    {
+      "riesgo": "Crítica (14–15)",
+      "alertas": 1,
+      "alerta": {
+        "agent": {
+          "name": "SIEM-VM",
+          "id": "002",
+          "labels": {
+            "criticidad": "alta"
+          }
+        },
+        "rule": {
+          "level": 15,
+          "description": "SOC-LAB F5 prueba: riesgo Crítica (nivel 15)",
+          "id": "100904"
+        },
+        "timestamp": "2026-12-02T11:07:37.849+0000"
+      }
+    }
+  ]
+}
