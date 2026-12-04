@@ -1,0 +1,382 @@
+{
+  "_comentario": "F6 · Regla 100960 (T1059.001, PowerShell con -EncodedCommand). Autora de la lógica: Javier G.; cabecera: Claude. Desplegada en el manager a las 12:41 UTC del 2026-12-04. Pruebas en LAPTOP (agente 001) ejecutadas por Javier G. desde PowerShell 5.1. Alertas: subconjunto de campos copiados del indexer (wazuh-alerts-*) sin alterar sus valores, salvo saneamiento: nombre del equipo -> LAPTOP, usuarios de Windows -> <usuario> (en user, computer, message, description y rutas del perfil de usuario) y prefijo de ProcessGuid/LogonGuid de Sysmon -> <maquina>. Decisión de nivel y falso positivo: ADR-011.",
+  "prueba": {
+    "base64": "VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA== = 'Write-Output soc-lab' en UTF-16LE",
+    "control_negativo": "powershell -ExecutionPolicy Bypass -Command \"Write-Output soc-lab\" (12:42:57)",
+    "cmd_c": "cmd /c powershell -enc <Base64> (12:43:10)",
+    "e_padre_powershell": "powershell -e <Base64> (12:43:15)",
+    "barra_y_comillas": "powershell /EncodedCommand \"<Base64>\" (12:43:19)",
+    "dos_puntos": "powershell -enc:<Base64> (12:43:22); PowerShell 5.1 lo rechaza: \"'-enc:' no se reconoce\"",
+    "renombrado": "Copy-Item powershell.exe $env:TEMP\\ps.exe; & $env:TEMP\\ps.exe -enc <Base64>; Remove-Item (12:51:40)",
+    "pwsh": "pwsh -ec <Base64>: se ejecuta (soc-lab), pero Sysmon no registra el proceso con la configuración de ADR-004"
+  },
+  "resultado": {
+    "control_negativo": "92027 nivel 4; la 100960 no salta",
+    "cmd_c": "100960 nivel 8 (y 92004 por el cmd lanzado desde PowerShell)",
+    "e_padre_powershell": "92057 nivel 12; la 100960 no salta (solapamiento esperado, documentado en la cabecera)",
+    "barra_y_comillas": "100960 nivel 8; la oficial 92057 NO salta (su expresión exige '-')",
+    "dos_puntos": "100960 nivel 8 (intento que PowerShell rechaza)",
+    "renombrado": "100960 nivel 8 con image ps.exe y originalFileName PowerShell.EXE",
+    "pwsh": "sin evento ni alerta (limitación de la configuración de Sysmon)"
+  },
+  "alertas": [
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "PowerShell.EXE",
+            "image": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentCommandLine": "C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+            "commandLine": "\\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\" -ExecutionPolicy Bypass -Command \\\"Write-Output soc-lab\\\"",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-04 12:42:57.528\r\nProcessGuid: {<maquina>-b551-6b12-5b1d-000000001d00}\r\nProcessId: 4160\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nFileVersion: 10.0.26100.10068 (WinBuild.160101.0800)\r\nDescription: Windows PowerShell 5.1\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: PowerShell.EXE\r\nCommandLine: \"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -ExecutionPolicy Bypass -Command \"Write-Output soc-lab\"\r\nCurrentDirectory: D:\\Documents\\Ciberseguridad\\06_Proyectos_GitHub\\home-soc-lab\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-83a0-6b12-1bab-340000000000}\r\nLogonId: 0x34AB1B\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=B455D2CEE1BDFE32F08679CFFD9BF84327D7F521,MD5=BA0CEF241823EF6E909AC4FA9C7C9C65,SHA256=95CE2ACBC6CD9D7F4A22759D39A8D40FC2A53CEEECF068EF856849F0D2076961,IMPHASH=D13BDC01ABFF6F56AD7B49B3F47C0DE2\r\nParentProcessGuid: {<maquina>-9dd4-6b12-2e13-000000001d00}\r\nParentProcessId: 15140\r\nParentImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentCommandLine: C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "id": "92027",
+        "level": 4,
+        "description": "Powershell process spawned powershell instance",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "PowerShell"
+          ],
+          "id": [
+            "T1059.001"
+          ],
+          "tactic": [
+            "Execution"
+          ]
+        },
+        "firedtimes": 1
+      },
+      "timestamp": "2026-12-04T12:42:57.947+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "Cmd.Exe",
+            "image": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "parentCommandLine": "C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "ruleName": "technique_id=T1059.003,technique_name=Windows Command Shell",
+            "commandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\" /c powershell -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1059.003,technique_name=Windows Command Shell\r\nUtcTime: 2026-12-04 12:43:09.770\r\nProcessGuid: {<maquina>-b55d-6b12-621d-000000001d00}\r\nProcessId: 17248\r\nImage: C:\\Windows\\System32\\cmd.exe\r\nFileVersion: 10.0.26100.9818 (WinBuild.160101.0800)\r\nDescription: Windows Command Processor\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: Cmd.Exe\r\nCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" /c powershell -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==\r\nCurrentDirectory: D:\\Documents\\Ciberseguridad\\06_Proyectos_GitHub\\home-soc-lab\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-83a0-6b12-1bab-340000000000}\r\nLogonId: 0x34AB1B\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=B1E136CA639B0880D210DC06EC85C956E7AB1DFE,MD5=D538ABD9A1FAA0808F1C7C9B4DE9A5FA,SHA256=CCD79A7568EA9240CCD6FE124807B9D3E4DBC3A4CF92954299AC3029F4A91D02,IMPHASH=B0F049C014592B156EB1FA857E99CEB9\r\nParentProcessGuid: {<maquina>-9dd4-6b12-2e13-000000001d00}\r\nParentProcessId: 15140\r\nParentImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentCommandLine: C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "id": "92004",
+        "level": 4,
+        "description": "Powershell process spawned Windows command shell instance",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "Windows Command Shell"
+          ],
+          "id": [
+            "T1059.003"
+          ],
+          "tactic": [
+            "Execution"
+          ]
+        },
+        "firedtimes": 1
+      },
+      "timestamp": "2026-12-04T12:43:10.128+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "PowerShell.EXE",
+            "image": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\" /c powershell -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+            "commandLine": "powershell  -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-04 12:43:09.801\r\nProcessGuid: {<maquina>-b55d-6b12-631d-000000001d00}\r\nProcessId: 12536\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nFileVersion: 10.0.26100.10068 (WinBuild.160101.0800)\r\nDescription: Windows PowerShell 5.1\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: PowerShell.EXE\r\nCommandLine: powershell  -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==\r\nCurrentDirectory: D:\\Documents\\Ciberseguridad\\06_Proyectos_GitHub\\home-soc-lab\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-83a0-6b12-1bab-340000000000}\r\nLogonId: 0x34AB1B\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=B455D2CEE1BDFE32F08679CFFD9BF84327D7F521,MD5=BA0CEF241823EF6E909AC4FA9C7C9C65,SHA256=95CE2ACBC6CD9D7F4A22759D39A8D40FC2A53CEEECF068EF856849F0D2076961,IMPHASH=D13BDC01ABFF6F56AD7B49B3F47C0DE2\r\nParentProcessGuid: {<maquina>-b55d-6b12-621d-000000001d00}\r\nParentProcessId: 17248\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" /c powershell -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==\r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "id": "100960",
+        "level": 8,
+        "description": "SOC-LAB: PowerShell con comando codificado en Base64 (padre: C:\\\\Windows\\\\System32\\\\cmd.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "powershell"
+        ],
+        "mitre": {
+          "technique": [
+            "PowerShell"
+          ],
+          "id": [
+            "T1059.001"
+          ],
+          "tactic": [
+            "Execution"
+          ]
+        },
+        "firedtimes": 1
+      },
+      "timestamp": "2026-12-04T12:43:10.132+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "PowerShell.EXE",
+            "image": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentCommandLine": "C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+            "commandLine": "\\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\" -e VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-04 12:43:14.544\r\nProcessGuid: {<maquina>-b562-6b12-681d-000000001d00}\r\nProcessId: 2712\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nFileVersion: 10.0.26100.10068 (WinBuild.160101.0800)\r\nDescription: Windows PowerShell 5.1\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: PowerShell.EXE\r\nCommandLine: \"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -e VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==\r\nCurrentDirectory: D:\\Documents\\Ciberseguridad\\06_Proyectos_GitHub\\home-soc-lab\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-83a0-6b12-1bab-340000000000}\r\nLogonId: 0x34AB1B\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=B455D2CEE1BDFE32F08679CFFD9BF84327D7F521,MD5=BA0CEF241823EF6E909AC4FA9C7C9C65,SHA256=95CE2ACBC6CD9D7F4A22759D39A8D40FC2A53CEEECF068EF856849F0D2076961,IMPHASH=D13BDC01ABFF6F56AD7B49B3F47C0DE2\r\nParentProcessGuid: {<maquina>-9dd4-6b12-2e13-000000001d00}\r\nParentProcessId: 15140\r\nParentImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentCommandLine: C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "id": "92057",
+        "level": 12,
+        "description": "Powershell.exe spawned a powershell process which executed a base64 encoded command",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "PowerShell"
+          ],
+          "id": [
+            "T1059.001"
+          ],
+          "tactic": [
+            "Execution"
+          ]
+        },
+        "firedtimes": 1
+      },
+      "timestamp": "2026-12-04T12:43:15.310+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "PowerShell.EXE",
+            "image": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentCommandLine": "C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+            "commandLine": "\\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\" /EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-04 12:43:18.511\r\nProcessGuid: {<maquina>-b566-6b12-6d1d-000000001d00}\r\nProcessId: 4180\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nFileVersion: 10.0.26100.10068 (WinBuild.160101.0800)\r\nDescription: Windows PowerShell 5.1\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: PowerShell.EXE\r\nCommandLine: \"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" /EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==\r\nCurrentDirectory: D:\\Documents\\Ciberseguridad\\06_Proyectos_GitHub\\home-soc-lab\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-83a0-6b12-1bab-340000000000}\r\nLogonId: 0x34AB1B\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=B455D2CEE1BDFE32F08679CFFD9BF84327D7F521,MD5=BA0CEF241823EF6E909AC4FA9C7C9C65,SHA256=95CE2ACBC6CD9D7F4A22759D39A8D40FC2A53CEEECF068EF856849F0D2076961,IMPHASH=D13BDC01ABFF6F56AD7B49B3F47C0DE2\r\nParentProcessGuid: {<maquina>-9dd4-6b12-2e13-000000001d00}\r\nParentProcessId: 15140\r\nParentImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentCommandLine: C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "id": "100960",
+        "level": 8,
+        "description": "SOC-LAB: PowerShell con comando codificado en Base64 (padre: C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "powershell"
+        ],
+        "mitre": {
+          "technique": [
+            "PowerShell"
+          ],
+          "id": [
+            "T1059.001"
+          ],
+          "tactic": [
+            "Execution"
+          ]
+        },
+        "firedtimes": 2
+      },
+      "timestamp": "2026-12-04T12:43:19.269+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "PowerShell.EXE",
+            "image": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentCommandLine": "C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+            "commandLine": "\\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\" -enc:VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-04 12:43:21.871\r\nProcessGuid: {<maquina>-b569-6b12-721d-000000001d00}\r\nProcessId: 19964\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nFileVersion: 10.0.26100.10068 (WinBuild.160101.0800)\r\nDescription: Windows PowerShell 5.1\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: PowerShell.EXE\r\nCommandLine: \"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -enc:VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==\r\nCurrentDirectory: D:\\Documents\\Ciberseguridad\\06_Proyectos_GitHub\\home-soc-lab\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-83a0-6b12-1bab-340000000000}\r\nLogonId: 0x34AB1B\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=B455D2CEE1BDFE32F08679CFFD9BF84327D7F521,MD5=BA0CEF241823EF6E909AC4FA9C7C9C65,SHA256=95CE2ACBC6CD9D7F4A22759D39A8D40FC2A53CEEECF068EF856849F0D2076961,IMPHASH=D13BDC01ABFF6F56AD7B49B3F47C0DE2\r\nParentProcessGuid: {<maquina>-9dd4-6b12-2e13-000000001d00}\r\nParentProcessId: 15140\r\nParentImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentCommandLine: C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "id": "100960",
+        "level": 8,
+        "description": "SOC-LAB: PowerShell con comando codificado en Base64 (padre: C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "powershell"
+        ],
+        "mitre": {
+          "technique": [
+            "PowerShell"
+          ],
+          "id": [
+            "T1059.001"
+          ],
+          "tactic": [
+            "Execution"
+          ]
+        },
+        "firedtimes": 3
+      },
+      "timestamp": "2026-12-04T12:43:22.629+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "PowerShell.EXE",
+            "image": "C:\\\\Users\\\\<usuario>\\\\AppData\\\\Local\\\\Temp\\\\ps.exe",
+            "parentCommandLine": "C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+            "commandLine": "\\\"C:\\\\Users\\\\<usuario>\\\\AppData\\\\Local\\\\Temp\\\\ps.exe\\\" -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-04 12:51:39.436\r\nProcessGuid: {<maquina>-b75b-6b12-561e-000000001d00}\r\nProcessId: 7000\r\nImage: C:\\Users\\<usuario>\\AppData\\Local\\Temp\\ps.exe\r\nFileVersion: 10.0.26100.10068 (WinBuild.160101.0800)\r\nDescription: Windows PowerShell 5.1\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: PowerShell.EXE\r\nCommandLine: \"C:\\Users\\<usuario>\\AppData\\Local\\Temp\\ps.exe\" -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAA==\r\nCurrentDirectory: D:\\Documents\\Ciberseguridad\\06_Proyectos_GitHub\\home-soc-lab\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-83a0-6b12-1bab-340000000000}\r\nLogonId: 0x34AB1B\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=B455D2CEE1BDFE32F08679CFFD9BF84327D7F521,MD5=BA0CEF241823EF6E909AC4FA9C7C9C65,SHA256=95CE2ACBC6CD9D7F4A22759D39A8D40FC2A53CEEECF068EF856849F0D2076961,IMPHASH=D13BDC01ABFF6F56AD7B49B3F47C0DE2\r\nParentProcessGuid: {<maquina>-9dd4-6b12-2e13-000000001d00}\r\nParentProcessId: 15140\r\nParentImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentCommandLine: C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "id": "100960",
+        "level": 8,
+        "description": "SOC-LAB: PowerShell con comando codificado en Base64 (padre: C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "powershell"
+        ],
+        "mitre": {
+          "technique": [
+            "PowerShell"
+          ],
+          "id": [
+            "T1059.001"
+          ],
+          "tactic": [
+            "Execution"
+          ]
+        },
+        "firedtimes": 4
+      },
+      "timestamp": "2026-12-04T12:51:40.100+0000"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+<!--
+  F6 · Regla 100960 · Autor: Javier G. (padres, expresión y nivel); revisión y cabecera: Claude (no puntuables)
+  PowerShell lanzado con un comando codificado en Base64 (-EncodedCommand y variantes) desde
+  cualquier proceso padre. Cubre el hueco de las oficiales 92057 (padre powershell.exe),
+  92059 (sdbinst) y 92071 (WMI).
+
+  MITRE ATT&CK: T1059.001 Command and Scripting Interpreter: PowerShell (Execution).
+    No se añade T1027.010 Obfuscated Files or Information: Command Obfuscation (sin verificar
+    el ID): el Base64 de -EncodedCommand es a menudo transporte legítimo (Claude Code,
+    herramientas de gestión) y no ofuscación; se etiqueta solo lo que el evento demuestra.
+  Fuente de datos: Sysmon EventID 1 (creación de proceso) en el agente Windows.
+    Campos: win.eventdata.originalFileName (identifica PowerShell aunque se renombre o se copie
+    el ejecutable) y win.eventdata.commandLine (parámetro y Base64). parentImage y user solo
+    en la descripción, para el triaje.
+    Parámetro según Microsoft Learn: -EncodedCommand (alias -e y -ec en pwsh 7), Base64 de
+    UTF-16LE, sin distinguir mayúsculas; en cmd.exe se admite - o /; -EncodedArguments en 5.1.
+    https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1
+    https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh?view=powershell-7.5
+    Comprobado en la prueba (2026-12-04): PowerShell 5.1 acepta -enc y -e; NO acepta -enc:
+    (lo trata como nombre de comando). pwsh 7: Sysmon no registra su creación de proceso con
+    la configuración de ADR-004 (sysmon-modular incluye todos los powershell.exe, l. 2703,
+    pero pwsh.exe solo con Clear-EventLog, l. 2214): sin evento no hay alerta. El valor
+    pwsh.dll de originalFileName sigue sin verificar.
+    Sintaxis: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+  Diseño:
+    Padres: analysisd prueba las hijas de una regla, baja por la primera que coincide y las
+      reglas propias se cargan las últimas. Una oficial que coincida antes se queda el evento
+      y la 100960 no se evalúa. Por eso la regla cuelga de:
+      - 61603 (base de sysmon_event1): caso normal, al final de la lista.
+      - Oficiales de nivel bajo (0-6) que pueden coincidir con un PowerShell codificado y lo
+        enterrarían: 92000 (padre wscript/cscript) y su hija 92003 (powershell copiado a
+        Temp/Public), 92021 (FN intermitente por su regex sin \b inicial: -Uri, Password...),
+        92027 (padre powershell), 92028 (nivel 0, silencia) y su hija 92029, 92032 (cmd /C,
+        ~490 casos en 14 días) y su hija 92034 ("view" puede aparecer por azar en un Base64
+        largo), 92065 (padre en Windows\Temp), 92068 (PsExec).
+      Descartadas: 92001, 92002, 92023, 92031, 92036 (sus campos no pueden coincidir con un
+      PowerShell codificado) y 92035 ("domain" por azar en Base64: probabilidad despreciable).
+      No se cuelga de 92046 (fodhelper) ni de 92053 (wscript /b /e:jscript): son nivel 12 y
+      el analista ya recibe una alerta seria del mismo evento.
+      Supuesto pendiente: que las hermanas se evalúen en el orden del archivo. Los datos de la
+      92057 (abajo) no lo confirman; se valida regla a regla en la prueba.
+      Coste: cada ID es una dependencia del ruleset oficial. Revisar la lista tras cada
+      actualización de Wazuh (reglas nuevas, hijas nuevas, renumeración).
+    Solapamiento con la 92057: con padre PowerShell gana la 92057 (19 alertas en 30 días; la
+      92027, ninguna) y la 100960 no salta. El ruido de Claude Code entra hoy como Alta por la
+      92057: candidato a ajuste antes de F7. No se cuelga de la 92057: la 100960 (nivel 8)
+      sustituiría a su alerta de nivel 12 también en casos maliciosos.
+    Expresión: solo prefijos exactos de -encodedcommand y -encodedarguments, más -ec. Excluye
+      -Encoding, -Environment, -EntryType, -ExecutionPolicy, -ep y -ea. Separador - o /;
+      delante, espacio o comilla (cubre "powershell.exe"-enc); detrás, espacios o dos puntos
+      (-enc:); Base64 de 8 o más caracteres, entre comillas o no. Probada en Python (motor re,
+      2026-12-04) contra 24 casos: 23 correctos; no detecta el guion largo (limitación).
+  Nivel 8 (riesgo Media, decisión de Javier G. "C" del 2026-12-04, ADR-011): señal frecuente en el ataque
+    real, pero con falsos positivos conocidos y recurrentes en LAPTOP; un nivel alto llenaría
+    la cola de alertas de la propia herramienta.
+  Falsos positivos conocidos: herramienta PowerShell de Claude Code (powershell -NoProfile
+    -encodedCommand ...), 19 casos en LAPTOP en 14 días (2026-11-22). Sin excepción por proceso:
+    una exclusión por nombre de imagen (claude.exe) es trivial de suplantar y daría a un
+    atacante una vía muda; el padre aparece en la descripción para cerrar el triaje en segundos.
+    Otros posibles: agentes de gestión (Intune, SCCM, RMM), instaladores y gestores de paquetes,
+    extensiones de editores y scripts de administración que usan -EncodedCommand para evitar
+    problemas de comillas.
+  Limitaciones: código descodificado dentro de un script sin -EncodedCommand
+    ([Convert]::FromBase64String con -Command); comando por stdin (-Command -); otras
+    ofuscaciones sin Base64 en el parámetro. Script Block Logging (EventID 4104) no se recoge
+    en LAPTOP. Guiones Unicode (–, —) sin verificar si PowerShell los acepta; si es así, no se
+    detectan. Base64 de menos de 8 caracteres. Con padre PowerShell salta la 92057 y no esta.
+    Padres con regla oficial propia bajo sysmon_event1 no listados arriba pueden
+    enmascararla; con padre fodhelper (92046) o wscript /b /e:jscript (92053) salta la
+    oficial de nivel 12 y no esta.
+  Prueba de validación (LAPTOP, desde cmd.exe; ejecuta Javier G.):
+    1. Generar el Base64: [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('Write-Output soc-lab'))
+    2. cmd /c powershell -enc <Base64>              → debe saltar la 100960 (vía 92032)
+    3. powershell -e <Base64> y powershell /EncodedCommand "<Base64>" → 100960
+    4. Copiar powershell.exe a %TEMP% y lanzarlo con -enc → 100960 (vía 92003)
+    5. pwsh -ec <Base64>                             → 100960 (confirma pwsh.dll)
+    6. –enc con guion largo y -enc:<Base64>          → anotar si PowerShell los acepta
+    Controles negativos: powershell -ExecutionPolicy Bypass -Command "Write-Output soc-lab" y
+    powershell -Command "'x' | Out-File b.txt -Encoding Unicode" → no debe saltar la 100960.
+    Atomic Red Team: T1059.001 "-EncodedCommand parameter variations" (GUID 86a43bad-12e3-4e85-b97c-4d5cf25b95c3);
+    requiere un módulo no instalado en LAPTOP, por eso se usan los comandos propios.
+  Resultado (LAPTOP, 2026-12-04, ejecutado por Javier G. desde PowerShell 5.1, no desde cmd):
+    control negativo -ExecutionPolicy → 92027, no la 100960. cmd /c powershell -enc → 100960.
+    -e con padre powershell → 92057 (esperado). /EncodedCommand "…" con padre powershell →
+    100960 y NO la 92057 (su expresión exige "-": la 100960 cubre esa evasión). -enc: →
+    100960 (intento que PowerShell rechaza). ps.exe renombrado → 100960 (image ps.exe,
+    originalFileName PowerShell.EXE). pwsh -ec → sin evento de Sysmon (limitación de arriba).
+  Evidencia: evidence/f6-t1059-powershell-codificado.json
+-->
+<group name="soc_lab,f6,windows,sysmon,powershell,">
+
+  <rule id="100960" level="8">
+    <if_sid>61603, 92000, 92003, 92021, 92027, 92028, 92029, 92032, 92034, 92065, 92068</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(?:powershell\.exe|pwsh\.dll)$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\s|")[-/]e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?|a(?:r(?:g(?:u(?:m(?:e(?:n(?:t(?:s)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?(?:\s+|:)"?[A-Za-z0-9+/=]{8,}</field>
+    <description>SOC-LAB: PowerShell con comando codificado en Base64 (padre: $(win.eventdata.parentImage), usuario: $(win.eventdata.user))</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+
+</group>
