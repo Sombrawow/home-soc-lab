@@ -1,6 +1,6 @@
 # ADR-009: Ajuste (tuning) de falsos positivos en Windows
 
-- **Estado:** propuesto; despliegue aprobado por Javier G. y ejecutado el 2026-12-02 a las 12:03 UTC. Pasa a aceptado cuando Javier G. lo confirme.
+- **Estado:** aceptado por Javier G. el 2026-12-02. El despliegue se aprobó y se ejecutó ese día a las 12:03 UTC.
 - **Despliegue y eficacia:** [`evidence/f6-tuning-antes-despues.json`](../../evidence/f6-tuning-antes-despues.json).
 - **Fecha:** 2026-12-02
 - **Decide:** Javier G. Javier G. pidió la recomendación ("¿cómo recomiendas ajustarlo?"); la propuesta y el triaje son de Claude.

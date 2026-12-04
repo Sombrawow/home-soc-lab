@@ -1,0 +1,149 @@
+{
+  "_comentario": "F6 · Regla 100940 (T1110.001 + T1078), autora Javier G. Desplegada en el manager a las 13:37 UTC del 2026-12-02. Prueba en SIEM-VM (agente 002) desde LAPTOP. Alertas copiadas del indexer; IPs de la LAN sustituidas por el rango de documentación RFC 5737 (LAPTOP = 192.0.2.32, SIEM-VM = 192.0.2.251). La huella de la clave pública SSH de LAPTOP se sustituye por SHA256:<redactado>.",
+  "prueba": {
+    "control_negativo": "13:40:48 UTC: login SSH correcto con clave desde LAPTOP sin fuerza bruta previa → solo 5715 (nivel 3); 100940 no salta ✔",
+    "fuerza_bruta": "13:40:59–13:41:01 UTC: 10 conexiones SSH desde LAPTOP con el usuario inexistente soc-bf-test (ssh -o BatchMode=yes soc-bf-test@SIEM-VM) → 9 alertas 5710 indexadas y 5712 (nivel 10) a la 8.ª ✔",
+    "exito_tras_fuerza_bruta": "13:41:05 UTC: login SSH correcto con clave desde la misma IP → 100940 nivel 14 (Crítica), MITRE T1110.001 + T1078 ✔"
+  },
+  "observacion": "A las 13:41:15 volvió a saltar 100940 con el siguiente login de Claude desde la misma IP: la regla no tiene 'ignore', así que durante la ventana de 3600 s cada login correcto desde esa IP genera una alerta.",
+  "alertas": [
+    {
+      "agent": {
+        "name": "SIEM-VM",
+        "id": "002",
+        "labels": {
+          "criticidad": "alta"
+        }
+      },
+      "data": {
+        "srcip": "192.0.2.32",
+        "dstuser": "siem-vm"
+      },
+      "rule": {
+        "firedtimes": 1,
+        "level": 3,
+        "description": "sshd: authentication success.",
+        "groups": [
+          "syslog",
+          "sshd",
+          "authentication_success"
+        ],
+        "mitre": {
+          "technique": [
+            "Valid Accounts",
+            "Remote Services"
+          ],
+          "id": [
+            "T1078",
+            "T1021"
+          ],
+          "tactic": [
+            "Defense Evasion",
+            "Persistence",
+            "Privilege Escalation",
+            "Initial Access",
+            "Lateral Movement"
+          ]
+        },
+        "id": "5715"
+      },
+      "decoder": {
+        "name": "sshd"
+      },
+      "id": "1796218849.4756947",
+      "full_log": "Dec 02 13:40:47 siem-vm sshd[10127]: Accepted publickey for siem-vm from 192.0.2.32 port 54469 ssh2: ED25519 SHA256:<redactado>",
+      "timestamp": "2026-12-02T13:40:49.140+0000"
+    },
+    {
+      "agent": {
+        "name": "SIEM-VM",
+        "id": "002",
+        "labels": {
+          "criticidad": "alta"
+        }
+      },
+      "previous_output": "Dec 02 13:40:59 siem-vm sshd[10232]: Invalid user soc-bf-test from 192.0.2.32 port 54541\nDec 02 13:40:59 siem-vm sshd[10234]: Invalid user soc-bf-test from 192.0.2.32 port 54544\nDec 02 13:40:58 siem-vm sshd[10230]: Invalid user soc-bf-test from 192.0.2.32 port 54540\nDec 02 13:40:58 siem-vm sshd[10228]: Invalid user soc-bf-test from 192.0.2.32 port 54537\nDec 02 13:40:58 siem-vm sshd[10226]: Invalid user soc-bf-test from 192.0.2.32 port 54533\nDec 02 13:40:58 siem-vm sshd[10224]: Invalid user soc-bf-test from 192.0.2.32 port 54532\nDec 02 13:40:58 siem-vm sshd[10222]: Invalid user soc-bf-test from 192.0.2.32 port 54529",
+      "data": {
+        "srcip": "192.0.2.32"
+      },
+      "rule": {
+        "firedtimes": 1,
+        "level": 10,
+        "description": "sshd: brute force trying to get access to the system. Non existent user.",
+        "groups": [
+          "syslog",
+          "sshd",
+          "authentication_failures"
+        ],
+        "mitre": {
+          "technique": [
+            "Brute Force"
+          ],
+          "id": [
+            "T1110"
+          ],
+          "tactic": [
+            "Credential Access"
+          ]
+        },
+        "id": "5712",
+        "frequency": 8
+      },
+      "decoder": {
+        "name": "sshd"
+      },
+      "id": "1796218861.4770890",
+      "full_log": "Dec 02 13:40:59 siem-vm sshd[10236]: Invalid user soc-bf-test from 192.0.2.32 port 54545",
+      "timestamp": "2026-12-02T13:41:01.142+0000"
+    },
+    {
+      "agent": {
+        "name": "SIEM-VM",
+        "id": "002",
+        "labels": {
+          "criticidad": "alta"
+        }
+      },
+      "data": {
+        "srcip": "192.0.2.32",
+        "dstuser": "siem-vm"
+      },
+      "rule": {
+        "firedtimes": 1,
+        "level": 14,
+        "description": "SOC-LAB: login SSH correcto desde una IP con fuerza bruta reciente (192.0.2.32, usuario siem-vm)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "linux",
+          "sshd"
+        ],
+        "mitre": {
+          "technique": [
+            "Password Guessing",
+            "Valid Accounts"
+          ],
+          "id": [
+            "T1110.001",
+            "T1078"
+          ],
+          "tactic": [
+            "Credential Access",
+            "Defense Evasion",
+            "Persistence",
+            "Privilege Escalation",
+            "Initial Access"
+          ]
+        },
+        "id": "100940",
+        "frequency": 2
+      },
+      "decoder": {
+        "name": "sshd"
+      },
+      "id": "1796218865.4773546",
+      "full_log": "Dec 02 13:41:05 siem-vm sshd[10253]: Accepted publickey for siem-vm from 192.0.2.32 port 54580 ssh2: ED25519 SHA256:<redactado>",
+      "timestamp": "2026-12-02T13:41:05.142+0000"
+    }
+  ]
+}
