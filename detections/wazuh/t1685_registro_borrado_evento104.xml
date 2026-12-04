@@ -1,0 +1,42 @@
+<!--
+  F6 · Autor: Claude (a petición de Javier G.: "añadimos regla que tu recomiendes para eventid 104")
+  Windows registra en el canal System que se ha vaciado un registro de eventos (EventID 104).
+  Complementa la 100950 y la 100952 (t1685_borrado_registros.xml, comando wevtutil/Clear-EventLog
+  en Sysmon): esta ve el resultado del borrado aunque se haga por otra vía (Visor de eventos,
+  API, herramienta propia).
+
+  MITRE ATT&CK: T1685.005 Clear Windows Event Logs (táctica TA0112 Defense Impairment) en ATT&CK
+    v19 (https://attack.mitre.org/techniques/T1685/005/). En el bloque <mitre> va T1070.001, su ID
+    anterior, porque la base MITRE de Wazuh 4.14.10 no tiene T1685.005: con el ID nuevo la alerta
+    saldría sin datos MITRE (decisión de Javier G.; ver ADR-010).
+  Fuente de datos: canal System del agente Windows (eventchannel), proveedor
+    Microsoft-Windows-Eventlog, EventID 104 (mensaje en LAPTOP: "Se borró el archivo de registro
+    Application."). Sin documentación oficial de Microsoft encontrada para el 104. El 1102
+    (registro de Seguridad vaciado) ya lo cubre la regla oficial 60117 (0580-win-security_rules.xml).
+  Padre: la regla oficial 63104 "A Windows log file was cleared" (0610-win-ms_logs_rules.xml,
+    nivel 5, T1070), cadena 60002 -> 60007 (proveedor Eventlog) -> 63100 -> 63104. Esta regla la
+    sube a nivel 12 y la mapea a la sub-técnica. v1 colgaba de 61100-61103 y no saltó en la prueba
+    del 2026-12-04: la 60007 es hija de 60002 y se evalúa antes que la 61100, así que el evento
+    nunca llega a esa rama (analysisd baja por la primera hija que coincide).
+    Sintaxis: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+  Nivel 12 (Alta), el mismo que la 100950 (decisión de Javier G.): en un equipo de usuario, vaciar
+    un registro casi nunca es legítimo.
+  Falsos positivos conocidos: un administrador que vacía un registro a mano para depurar; software
+    de mantenimiento o de "limpieza" que vacía registros; reinstalación o reseteo del sistema.
+  Limitación: si el atacante desactiva el servicio de registro de eventos o borra los .evtx en
+    disco, no hay 104. Tampoco ve el borrado del registro de Seguridad (eso es el 1102).
+  Prueba de validación: Atomic Red Team T1685.005 test 1 "Clear Logs" (antes T1070.001; GUID
+    e6abb60e-26b8-41da-8aae-0c35174b0967), `wevtutil cl Application` en consola de administrador
+    de LAPTOP (ejecuta Javier G.). Debe saltar la 100951 y, por el comando, la 100950.
+  Evidencia: evidence/f6-t1685-borrado-registros.json
+-->
+<group name="soc_lab,f6,windows,logs_cleared,">
+  <rule id="100951" level="12">
+    <if_sid>63104</if_sid>
+    <options>no_full_log</options>
+    <description>SOC-LAB: se ha vaciado un registro de eventos de Windows (EventID 104)</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+</group>

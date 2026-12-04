@@ -1,0 +1,425 @@
+{
+  "_comentario": "F6 · Reglas 100950, 100952 y 100951 (autor: Claude; ver la tabla de autoría). T1685.005 Clear Windows Event Logs en ATT&CK v19; en <mitre> va T1070.001 (ADR-010). Pruebas en LAPTOP (agente 001) el 2026-12-04, ejecutadas por Javier G. en cmd de administrador. Alertas: subconjunto de campos copiados del indexer (wazuh-alerts-*) sin alterar sus valores, salvo saneamiento: nombre del equipo -> LAPTOP, usuario de Windows -> <usuario> (en user, computer, message y description) y prefijo de ProcessGuid/LogonGuid de Sysmon -> <maquina>.",
+  "despliegue": {
+    "v1": "100950, 100952 y 100951 v1 (padre 61100-61103) instaladas en el manager a las 10:27 UTC",
+    "v2": "100951 v2 (padre 63104) instalada a las 11:03 UTC"
+  },
+  "prueba": {
+    "atomic_red_team": "T1685.005 (antes T1070.001) test 1 'Clear Logs', GUID e6abb60e-26b8-41da-8aae-0c35174b0967: wevtutil cl Application",
+    "control_negativo": "wevtutil gl Microsoft-Windows-Kernel-ClockSync/Operational (~10:37 UTC)",
+    "powershell": "powershell -c \"Clear-EventLog -LogName Application\" (10:37:56 UTC)",
+    "renombrado": "copy C:\\Windows\\System32\\wevtutil.exe C:\\tmp\\y.exe && C:\\tmp\\y.exe cl Application && del C:\\tmp\\y.exe (11:13:52 UTC)"
+  },
+  "resultado": {
+    "control_negativo": "ninguna alerta",
+    "wevtutil_cl_v1": "100950 nivel 12, T1070.001 / Defense Evasion (10:37:42). El EventID 104 lo recoge la oficial 63104 nivel 5 (10:37:41); la 100951 v1 NO salta: su padre 61100 no está en la cadena real 60002 -> 60007 -> 63100 -> 63104",
+    "clear_eventlog": "100952 nivel 12, T1070.001 (10:37:56); 63104 (10:37:55)",
+    "wevtutil_cl_v2": "100951 v2 nivel 12, T1070.001 (11:07:06) y 100950 (11:07:07)",
+    "renombrado": "100950 con image C:\\tmp\\y.exe y originalFileName wevtutil.exe (11:13:52); 100951 (11:13:51)",
+    "orden": "ninguna regla oficial 92xxx se adelantó a la 100950 ni a la 100952"
+  },
+  "alertas": [
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "system": {
+            "eventID": "104",
+            "computer": "LAPTOP",
+            "channel": "System",
+            "message": "\"Se borró el archivo de registro Application.\"",
+            "systemTime": "2026-12-04T10:37:42.2677100Z",
+            "providerName": "Microsoft-Windows-Eventlog"
+          }
+        }
+      },
+      "rule": {
+        "id": "63104",
+        "level": 5,
+        "description": "A Windows log file was cleared",
+        "groups": [
+          "windows",
+          "windows_logs",
+          "log_clearing"
+        ],
+        "mitre": {
+          "technique": [
+            "Indicator Removal"
+          ],
+          "id": [
+            "T1070"
+          ],
+          "tactic": [
+            "Defense Evasion"
+          ]
+        },
+        "firedtimes": 1
+      },
+      "timestamp": "2026-12-04T10:37:41.797+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "wevtutil.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\wevtutil.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1685.005,technique_name=Clear Windows Event Logs",
+            "commandLine": "wevtutil  cl Application",
+            "integrityLevel": "High",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "channel": "Microsoft-Windows-Sysmon/Operational",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1685.005,technique_name=Clear Windows Event Logs\r\nUtcTime: 2026-12-04 10:37:42.244\r\nProcessGuid: {<maquina>-97f6-6b12-aa0e-000000001d00}\r\nProcessId: 12780\r\nImage: C:\\Windows\\System32\\wevtutil.exe\r\nFileVersion: 10.0.26100.9818 (WinBuild.160101.0800)\r\nDescription: Windows Event Log Utility\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: wevtutil.exe\r\nCommandLine: wevtutil  cl Application\r\nCurrentDirectory: C:\\Windows\\System32\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-97dc-6b12-be2a-8a0100000000}\r\nLogonId: 0x18A2ABE\r\nTerminalSessionId: 1\r\nIntegrityLevel: High\r\nHashes: SHA1=8C81F2935BA3E97FAF5EAC105B2B2474761D5D5A,MD5=5341324572D1464DFF9FEE9DDB739BB4,SHA256=ECA88A1B3C034553DA5CCC25AE81FBE3FFBF5A9CB8DD0390BECE47326F132164,IMPHASH=FFD131CC56801D723C2A27F4F49F3007\r\nParentProcessGuid: {<maquina>-97dc-6b12-9d0e-000000001d00}\r\nParentProcessId: 12572\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\"",
+            "systemTime": "2026-12-04T10:37:42.2568739Z",
+            "providerName": "Microsoft-Windows-Sysmon"
+          }
+        }
+      },
+      "rule": {
+        "id": "100950",
+        "level": 12,
+        "description": "SOC-LAB: registro de eventos vaciado con wevtutil (LAPTOP\\\\<usuario>: wevtutil  cl Application)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "logs_cleared"
+        ],
+        "mitre": {
+          "technique": [
+            "Clear Windows Event Logs"
+          ],
+          "id": [
+            "T1070.001"
+          ],
+          "tactic": [
+            "Defense Evasion"
+          ]
+        },
+        "firedtimes": 1
+      },
+      "timestamp": "2026-12-04T10:37:42.785+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "system": {
+            "eventID": "104",
+            "computer": "LAPTOP",
+            "channel": "System",
+            "message": "\"Se borró el archivo de registro Application.\"",
+            "systemTime": "2026-12-04T10:37:56.0532171Z",
+            "providerName": "Microsoft-Windows-Eventlog"
+          }
+        }
+      },
+      "rule": {
+        "id": "63104",
+        "level": 5,
+        "description": "A Windows log file was cleared",
+        "groups": [
+          "windows",
+          "windows_logs",
+          "log_clearing"
+        ],
+        "mitre": {
+          "technique": [
+            "Indicator Removal"
+          ],
+          "id": [
+            "T1070"
+          ],
+          "tactic": [
+            "Defense Evasion"
+          ]
+        },
+        "firedtimes": 2
+      },
+      "timestamp": "2026-12-04T10:37:55.582+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "PowerShell.EXE",
+            "image": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1685.005,technique_name=Clear Windows Event Logs",
+            "commandLine": "powershell  -c \\\"Clear-EventLog -LogName Application\\\"",
+            "integrityLevel": "High",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "channel": "Microsoft-Windows-Sysmon/Operational",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1685.005,technique_name=Clear Windows Event Logs\r\nUtcTime: 2026-12-04 10:37:55.844\r\nProcessGuid: {<maquina>-9803-6b12-b10e-000000001d00}\r\nProcessId: 19812\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nFileVersion: 10.0.26100.10068 (WinBuild.160101.0800)\r\nDescription: Windows PowerShell 5.1\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: PowerShell.EXE\r\nCommandLine: powershell  -c \"Clear-EventLog -LogName Application\"\r\nCurrentDirectory: C:\\Windows\\System32\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-97dc-6b12-be2a-8a0100000000}\r\nLogonId: 0x18A2ABE\r\nTerminalSessionId: 1\r\nIntegrityLevel: High\r\nHashes: SHA1=B455D2CEE1BDFE32F08679CFFD9BF84327D7F521,MD5=BA0CEF241823EF6E909AC4FA9C7C9C65,SHA256=95CE2ACBC6CD9D7F4A22759D39A8D40FC2A53CEEECF068EF856849F0D2076961,IMPHASH=D13BDC01ABFF6F56AD7B49B3F47C0DE2\r\nParentProcessGuid: {<maquina>-97dc-6b12-9d0e-000000001d00}\r\nParentProcessId: 12572\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\"",
+            "systemTime": "2026-12-04T10:37:55.8686203Z",
+            "providerName": "Microsoft-Windows-Sysmon"
+          }
+        }
+      },
+      "rule": {
+        "id": "100952",
+        "level": 12,
+        "description": "SOC-LAB: registro de eventos vaciado con Clear-EventLog (LAPTOP\\\\<usuario>: powershell  -c \\\"Clear-EventLog -LogName Application\\\")",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "logs_cleared"
+        ],
+        "mitre": {
+          "technique": [
+            "Clear Windows Event Logs"
+          ],
+          "id": [
+            "T1070.001"
+          ],
+          "tactic": [
+            "Defense Evasion"
+          ]
+        },
+        "firedtimes": 1
+      },
+      "timestamp": "2026-12-04T10:37:56.285+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "system": {
+            "eventID": "104",
+            "computer": "LAPTOP",
+            "channel": "System",
+            "message": "\"Se borró el archivo de registro Application.\"",
+            "systemTime": "2026-12-04T11:07:07.3586654Z",
+            "providerName": "Microsoft-Windows-Eventlog"
+          }
+        }
+      },
+      "rule": {
+        "id": "100951",
+        "level": 12,
+        "description": "SOC-LAB: se ha vaciado un registro de eventos de Windows (EventID 104)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "logs_cleared"
+        ],
+        "mitre": {
+          "technique": [
+            "Clear Windows Event Logs"
+          ],
+          "id": [
+            "T1070.001"
+          ],
+          "tactic": [
+            "Defense Evasion"
+          ]
+        },
+        "firedtimes": 1
+      },
+      "timestamp": "2026-12-04T11:07:06.867+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "wevtutil.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\wevtutil.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1685.005,technique_name=Clear Windows Event Logs",
+            "commandLine": "wevtutil  cl Application",
+            "integrityLevel": "High",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "channel": "Microsoft-Windows-Sysmon/Operational",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1685.005,technique_name=Clear Windows Event Logs\r\nUtcTime: 2026-12-04 11:07:07.341\r\nProcessGuid: {<maquina>-9edb-6b12-a513-000000001d00}\r\nProcessId: 12932\r\nImage: C:\\Windows\\System32\\wevtutil.exe\r\nFileVersion: 10.0.26100.9818 (WinBuild.160101.0800)\r\nDescription: Windows Event Log Utility\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: wevtutil.exe\r\nCommandLine: wevtutil  cl Application\r\nCurrentDirectory: C:\\Windows\\System32\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-97dc-6b12-be2a-8a0100000000}\r\nLogonId: 0x18A2ABE\r\nTerminalSessionId: 1\r\nIntegrityLevel: High\r\nHashes: SHA1=8C81F2935BA3E97FAF5EAC105B2B2474761D5D5A,MD5=5341324572D1464DFF9FEE9DDB739BB4,SHA256=ECA88A1B3C034553DA5CCC25AE81FBE3FFBF5A9CB8DD0390BECE47326F132164,IMPHASH=FFD131CC56801D723C2A27F4F49F3007\r\nParentProcessGuid: {<maquina>-97dc-6b12-9d0e-000000001d00}\r\nParentProcessId: 12572\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\"",
+            "systemTime": "2026-12-04T11:07:07.3471045Z",
+            "providerName": "Microsoft-Windows-Sysmon"
+          }
+        }
+      },
+      "rule": {
+        "id": "100950",
+        "level": 12,
+        "description": "SOC-LAB: registro de eventos vaciado con wevtutil (LAPTOP\\\\<usuario>: wevtutil  cl Application)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "logs_cleared"
+        ],
+        "mitre": {
+          "technique": [
+            "Clear Windows Event Logs"
+          ],
+          "id": [
+            "T1070.001"
+          ],
+          "tactic": [
+            "Defense Evasion"
+          ]
+        },
+        "firedtimes": 1
+      },
+      "timestamp": "2026-12-04T11:07:07.856+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "system": {
+            "eventID": "104",
+            "computer": "LAPTOP",
+            "channel": "System",
+            "message": "\"Se borró el archivo de registro Application.\"",
+            "systemTime": "2026-12-04T11:13:52.2061359Z",
+            "providerName": "Microsoft-Windows-Eventlog"
+          }
+        }
+      },
+      "rule": {
+        "id": "100951",
+        "level": 12,
+        "description": "SOC-LAB: se ha vaciado un registro de eventos de Windows (EventID 104)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "logs_cleared"
+        ],
+        "mitre": {
+          "technique": [
+            "Clear Windows Event Logs"
+          ],
+          "id": [
+            "T1070.001"
+          ],
+          "tactic": [
+            "Defense Evasion"
+          ]
+        },
+        "firedtimes": 2
+      },
+      "timestamp": "2026-12-04T11:13:51.709+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "wevtutil.exe",
+            "image": "C:\\\\tmp\\\\y.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1685.005,technique_name=Clear Windows Event Logs",
+            "commandLine": "C:\\\\tmp\\\\y.exe  cl Application",
+            "integrityLevel": "High",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "channel": "Microsoft-Windows-Sysmon/Operational",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1685.005,technique_name=Clear Windows Event Logs\r\nUtcTime: 2026-12-04 11:13:52.186\r\nProcessGuid: {<maquina>-a070-6b12-1214-000000001d00}\r\nProcessId: 14548\r\nImage: C:\\tmp\\y.exe\r\nFileVersion: 10.0.26100.9818 (WinBuild.160101.0800)\r\nDescription: Windows Event Log Utility\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: wevtutil.exe\r\nCommandLine: C:\\tmp\\y.exe  cl Application \r\nCurrentDirectory: C:\\Windows\\System32\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-97dc-6b12-be2a-8a0100000000}\r\nLogonId: 0x18A2ABE\r\nTerminalSessionId: 1\r\nIntegrityLevel: High\r\nHashes: SHA1=8C81F2935BA3E97FAF5EAC105B2B2474761D5D5A,MD5=5341324572D1464DFF9FEE9DDB739BB4,SHA256=ECA88A1B3C034553DA5CCC25AE81FBE3FFBF5A9CB8DD0390BECE47326F132164,IMPHASH=FFD131CC56801D723C2A27F4F49F3007\r\nParentProcessGuid: {<maquina>-97dc-6b12-9d0e-000000001d00}\r\nParentProcessId: 12572\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\"",
+            "systemTime": "2026-12-04T11:13:52.1934198Z",
+            "providerName": "Microsoft-Windows-Sysmon"
+          }
+        }
+      },
+      "rule": {
+        "id": "100950",
+        "level": 12,
+        "description": "SOC-LAB: registro de eventos vaciado con wevtutil (LAPTOP\\\\<usuario>: C:\\\\tmp\\\\y.exe  cl Application)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "logs_cleared"
+        ],
+        "mitre": {
+          "technique": [
+            "Clear Windows Event Logs"
+          ],
+          "id": [
+            "T1070.001"
+          ],
+          "tactic": [
+            "Defense Evasion"
+          ]
+        },
+        "firedtimes": 2
+      },
+      "timestamp": "2026-12-04T11:13:52.597+0000"
+    }
+  ]
+}
