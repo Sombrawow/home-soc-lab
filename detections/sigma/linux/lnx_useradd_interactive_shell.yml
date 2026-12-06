@@ -1,0 +1,32 @@
+title: Cuenta local con shell interactiva creada
+id: b5013940-c293-4f7b-a243-e5471aaea2ed
+status: experimental
+description: |
+    Equivalente Sigma de la regla Wazuh 100930 (detections/wazuh/t1136_cuenta_local.xml, autor
+    Javier G.). Línea de useradd "new user:" cuya shell no es nologin ni false.
+    Diferencia: los registros de Linux no tienen campos normalizados en Sigma, así que se usan
+    palabras clave sobre la línea completa (como la regla de SigmaHQ de referencia). La exclusión
+    busca "/nologin," y "/false," en cualquier parte de la línea, no solo en shell=; con un
+    directorio personal terminado en /nologin o /false habría un falso negativo.
+    Validación: scripts/pruebas/probar-sigma.py contra evidence/f6-t1136-cuenta-local.json.
+references:
+    - https://attack.mitre.org/techniques/T1136/001/
+    - https://github.com/SigmaHQ/sigma/blob/master/rules/linux/builtin/lnx_privileged_user_creation.yml
+author: Javier G. (lógica); Claude (traducción a Sigma)
+date: 2026-12-06
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: linux
+    definition: 'Necesita /var/log/auth.log (Debian/Ubuntu) o /var/log/secure (RHEL)'
+detection:
+    keywords_new_user:
+        - 'new user: name='
+    keywords_no_shell:
+        - '/nologin,'
+        - '/false,'
+    condition: keywords_new_user and not keywords_no_shell
+falsepositives:
+    - Altas legítimas de usuarios con shell.
+level: high

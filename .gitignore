@@ -27,6 +27,7 @@ raw/
 # Sistema
 Thumbs.db
 .DS_Store
+__pycache__/
 
 # Imágenes de instalación (no se versionan)
 *.iso

@@ -1,0 +1,33 @@
+title: PowerShell con comando codificado en Base64
+id: 3a56441b-482b-4666-b062-783264cc4dd3
+status: experimental
+description: |
+    Equivalente Sigma de la regla Wazuh 100960 (detections/wazuh/t1059_powershell_codificado.xml,
+    autor Javier G.). Cualquier abreviatura de -EncodedCommand o -EncodedArguments (-e, -ec, -en,
+    -enc...), con - o /, seguida de al menos 8 caracteres Base64. Misma expresión que en Wazuh,
+    reescrita con el subconjunto de la especificación: (?:...) pasa a (...) y \s a [ ].
+    Diferencia: en Wazuh, con padre PowerShell la oficial 92057 (nivel 12) se queda el evento y la
+    100960 no se evalúa (ADR-011); Sigma no tiene precedencia entre reglas y esta también lo cubre.
+    Validación: scripts/pruebas/probar-sigma.py contra evidence/f6-t1059-powershell-codificado.json.
+references:
+    - https://attack.mitre.org/techniques/T1059/001/
+    - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_base64_encoded_cmd.yml
+author: Javier G. (lógica); Claude (traducción a Sigma)
+date: 2026-12-06
+tags:
+    - attack.execution
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        OriginalFileName:
+            - 'PowerShell.EXE'
+            - 'pwsh.dll'
+    selection_cli:
+        CommandLine|re|i: '([ ]|")[-/]e(c|n(c(o(d(e(d(c(o(m(m(a(n(d)?)?)?)?)?)?|a(r(g(u(m(e(n(t(s)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?([ ]+|:)"?[A-Za-z0-9+/=]{8,}'
+    condition: all of selection_*
+falsepositives:
+    - Herramientas legítimas que lanzan PowerShell codificado (en este laboratorio, la herramienta de PowerShell de Claude Code; ver ADR-011). Sin exclusión, a propósito.
+level: medium

@@ -1,0 +1,30 @@
+title: Registro de eventos de Windows vaciado (EventID 104)
+id: 8c776789-e941-4d2a-a8cf-84276910f58f
+status: experimental
+description: |
+    Equivalente Sigma de la regla Wazuh 100951 (detections/wazuh/t1685_registro_borrado_evento104.xml).
+    El servicio de registro de eventos escribe el 104 en System al vaciar cualquier registro, sea
+    cual sea la herramienta. A diferencia de la regla de SigmaHQ de referencia, no excluye ningún
+    canal. Validación: scripts/pruebas/probar-sigma.py contra
+    evidence/f6-t1685-borrado-registros.json.
+    ATT&CK v20 (ADR-010): T1685.005 Clear Windows Event Logs, táctica Defense Impairment. La regla
+    Wazuh lleva T1070.001 en <mitre> porque la base de Wazuh 4.14.10 no tiene T1685.005.
+references:
+    - https://attack.mitre.org/techniques/T1685/005/
+    - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml
+author: Claude
+date: 2026-12-06
+tags:
+    - attack.defense-impairment
+    - attack.t1685.005
+logsource:
+    product: windows
+    service: system
+detection:
+    selection:
+        EventID: 104
+        Provider_Name: 'Microsoft-Windows-Eventlog'
+    condition: selection
+falsepositives:
+    - Vaciado legítimo de registros por un administrador.
+level: high

@@ -1,0 +1,34 @@
+title: net1.exe ejecutado directamente para enumerar cuentas locales
+id: 1dea95ed-179a-48f5-9a3e-95e9eca2d1aa
+status: experimental
+description: |
+    Equivalente Sigma de la regla Wazuh 100971 (detections/wazuh/t1087_t1033_descubrimiento_cuentas.xml).
+    net1.exe con user o localgroup cuyo padre NO es net.exe: invocarlo directamente evita las
+    detecciones centradas en net.exe. El net1.exe que lanza net.exe no alerta, para no duplicar la
+    regla de net.exe. Punto ciego heredado de la regla Wazuh: la exclusión del padre solo mira que
+    termine en \net.exe, así que un net.exe falso (p. ej. cmd.exe copiado en C:\Users\Public\net.exe)
+    que lance net1 tampoco alerta. Validación: scripts/pruebas/probar-sigma.py contra
+    evidence/f6-t1087-t1033-descubrimiento.json.
+references:
+    - https://attack.mitre.org/techniques/T1087/001/
+author: Claude
+date: 2026-12-06
+tags:
+    - attack.discovery
+    - attack.t1087.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        OriginalFileName: 'net1.exe'
+    selection_cli:
+        CommandLine|re|i: '[ ]"?(user|localgroup)"?([ ]|$)'
+    filter_main_modify:
+        CommandLine|re|i: '[ ]/(add|del|delete|domain)([^a-z0-9_]|$)'
+    filter_main_parent_net:
+        ParentImage|endswith: '\net.exe'
+    condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+    - No se ha visto en uso normal.
+level: medium

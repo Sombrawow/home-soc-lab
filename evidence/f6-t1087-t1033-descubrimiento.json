@@ -915,5 +915,100 @@
       },
       "timestamp": "2026-12-06T14:06:00.681+0000"
     }
-  ]
+  ],
+  "version_2_anclada": {
+    "_comentario": "100970 v2: exclusión del agente de Wazuh anclada a la ruta completa C:\\Program Files (x86)\\ossec-agent\\wazuh-agent.exe (la v1 solo comparaba el final de la ruta). Decisión de Javier G. (\"2 lo hacemos\"), aprobada a las 14:52 UTC y desplegada en el manager a las 14:53 UTC del 2026-12-06. Prueba de Javier G. en LAPTOP (agente 001), cmd sin administrador. Alertas copiadas del indexer (reglas 100970, 100971, 92031, 92032, 92036 y 92039 del agente 001 desde las 14:53 UTC), con el equipo y el usuario saneados.",
+    "prueba": "copy C:\\Windows\\System32\\cmd.exe C:\\Users\\Public\\ossec-agent\\wazuh-agent.exe; C:\\Users\\Public\\ossec-agent\\wazuh-agent.exe /c net user; después se borra la carpeta",
+    "resultado": "100970 nivel 8, T1087.001, con el padre falso en C:\\Users\\Public\\ossec-agent\\ (con la v1 no habría alertado). El net1.exe hijo de net.exe se queda en la oficial 92031, como en la v1.",
+    "alertas": [
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001"
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "originalFileName": "net.exe",
+              "image": "C:\\\\Windows\\\\System32\\\\net.exe",
+              "parentCommandLine": "C:\\\\Users\\\\Public\\\\ossec-agent\\\\wazuh-agent.exe  /c net user",
+              "parentImage": "C:\\\\Users\\\\Public\\\\ossec-agent\\\\wazuh-agent.exe",
+              "commandLine": "net  user",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "1"
+            }
+          }
+        },
+        "rule": {
+          "level": 8,
+          "description": "SOC-LAB: enumeración de cuentas o grupos locales con net.exe (padre: C:\\\\Users\\\\Public\\\\ossec-agent\\\\wazuh-agent.exe, usuario: LAPTOP\\\\<usuario>)",
+          "groups": [
+            "soc_lab",
+            "f6",
+            "windows",
+            "sysmon",
+            "discovery"
+          ],
+          "mitre": {
+            "technique": [
+              "Local Account"
+            ],
+            "id": [
+              "T1087.001"
+            ],
+            "tactic": [
+              "Discovery"
+            ]
+          },
+          "id": "100970"
+        },
+        "timestamp": "2026-12-06T14:53:55.024+0000"
+      },
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001"
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "originalFileName": "net1.exe",
+              "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+              "parentCommandLine": "net  user",
+              "parentImage": "C:\\\\Windows\\\\System32\\\\net.exe",
+              "commandLine": "C:\\\\WINDOWS\\\\system32\\\\net1  user",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "1"
+            }
+          }
+        },
+        "rule": {
+          "level": 3,
+          "description": "Discovery activity executed",
+          "groups": [
+            "sysmon",
+            "sysmon_eid1_detections",
+            "windows"
+          ],
+          "mitre": {
+            "technique": [
+              "Account Discovery"
+            ],
+            "id": [
+              "T1087"
+            ],
+            "tactic": [
+              "Discovery"
+            ]
+          },
+          "id": "92031"
+        },
+        "timestamp": "2026-12-06T14:53:55.025+0000"
+      }
+    ]
+  }
 }

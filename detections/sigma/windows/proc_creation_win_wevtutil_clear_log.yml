@@ -1,0 +1,30 @@
+title: Registro de eventos vaciado con wevtutil
+id: 964431c8-4a10-44a3-8503-ddb747885ca6
+status: experimental
+description: |
+    Equivalente Sigma de la regla Wazuh 100950 (detections/wazuh/t1685_borrado_registros.xml).
+    wevtutil.exe (identificado por OriginalFileName, aunque se renombre) con el verbo cl o clear-log
+    como primer argumento. Validación: scripts/pruebas/probar-sigma.py contra
+    evidence/f6-t1685-borrado-registros.json.
+    ATT&CK v20 (ADR-010): T1685.005 Clear Windows Event Logs, táctica Defense Impairment. La regla
+    Wazuh lleva T1070.001 en <mitre> porque la base de Wazuh 4.14.10 no tiene T1685.005.
+references:
+    - https://attack.mitre.org/techniques/T1685/005/
+    - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml
+author: Claude
+date: 2026-12-06
+tags:
+    - attack.defense-impairment
+    - attack.t1685.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        OriginalFileName: 'wevtutil.exe'
+    selection_cli:
+        CommandLine|re|i: '^("[^"]+"|[^ ]+)[ ]+(cl|clear-log)([ ]|$)'
+    condition: all of selection_*
+falsepositives:
+    - Administradores que vacían un registro a mano o con scripts de mantenimiento.
+level: high

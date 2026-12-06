@@ -1,0 +1,28 @@
+title: Microsoft Defender bloquea una descarga con certutil
+id: 068a5fb6-121c-4a0b-8933-dd001196e9cd
+status: experimental
+description: |
+    Equivalente Sigma de la regla Wazuh 100981 (detections/wazuh/t1105_defender_bloqueo_certutil.xml).
+    Evento 1116 de Defender (detección) cuyo campo Path contiene una línea de comandos de certutil
+    con -urlcache o -verifyctl. Mira la línea de comandos, no el nombre de la amenaza, que Microsoft
+    puede cambiar. Validación: scripts/pruebas/probar-sigma.py contra
+    evidence/f6-t1105-defender-certutil.json.
+references:
+    - https://attack.mitre.org/techniques/T1105/
+    - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_threat.yml
+author: Claude
+date: 2026-12-06
+tags:
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    product: windows
+    service: windefend
+detection:
+    selection:
+        EventID: 1116
+        Path|re|i: 'certutil(\.exe)?[" ].*[-/](urlcache|verifyctl)([^a-z0-9_]|$)'
+    condition: selection
+falsepositives:
+    - Uso administrativo de certutil -urlcache que Defender también bloquee.
+level: high

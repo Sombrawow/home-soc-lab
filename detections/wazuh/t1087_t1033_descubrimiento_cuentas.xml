@@ -38,18 +38,24 @@
     - 100971 cubre net1.exe invocado directamente (no como hijo de net.exe): evita la
       detección centrada en net.exe y no se ve en uso normal. net.exe siempre lanza net1.exe;
       ese hijo no alerta para no duplicar la 100970.
+      PUNTO CIEGO de la 100971 (señalado por el verificador el 2026-12-06): la exclusión del padre
+      (?i)\\+net\.exe$ no está anclada. Un cmd.exe copiado como C:\Users\Public\net.exe que lance
+      "net1 user" no dispara la 100970 (su OriginalFileName es Cmd.Exe) ni la 100971 (padre que
+      termina en \net.exe): solo la oficial 92031, nivel 3. Corrección posible, pendiente de
+      Javier G.: anclar a (?i)^C:\\+Windows\\+(System32|SysWOW64)\\+net\.exe$ (redespliegue).
 
   Falsos positivos conocidos:
     - El agente de Wazuh en Windows ejecuta "net user" (padre wazuh-agent.exe) unas 4 veces al
       día: 64 en 15 días en LAPTOP (indexer, 2026-11-22 a 2026-12-06). Origen dentro del agente
       sin verificar (ossec.conf no lo explica). Se excluye por parentImage.
-      PUNTO CIEGO (señalado por el verificador el 2026-12-06): la expresión de exclusión solo exige
-      que la ruta TERMINE en \ossec-agent\wazuh-agent.exe; no está anclada a
-      C:\Program Files (x86)\. Un atacante sin privilegios puede copiar o crear un
+      v1 (desplegada el 2026-12-06 a las 14:00 UTC): la exclusión solo exigía que la ruta TERMINARA
+      en \ossec-agent\wazuh-agent.exe. Un atacante sin privilegios podía crear un
       "wazuh-agent.exe" en una carpeta escribible (p. ej. C:\Users\Public\ossec-agent\) y lanzar
-      net user desde él sin alerta de la 100970 (seguiría la oficial 92031, nivel 3). Corrección
-      propuesta, pendiente de Javier G. porque exige redesplegar en SRV-01 y repetir la prueba:
-      anclar a (?i)^C:\\+Program Files \(x86\)\\+ossec-agent\\+wazuh-agent\.exe$.
+      net user sin alerta de la 100970 (señalado por el verificador el 2026-12-06).
+      v2 (decisión de Javier G.: "2 lo hacemos"): ruta completa anclada a
+      C:\Program Files (x86)\ossec-agent\wazuh-agent.exe, carpeta que solo escribe un administrador.
+      Riesgo residual: quien ya es administrador puede reemplazar el agente; con ese privilegio ya
+      controla el agente y el registro local.
     - Administración legítima: un usuario o un script que revisa cuentas (net user, whoami).
       Línea base: en el registro local de Sysmon de LAPTOP (unas 27 h, 2026-12-05 10:22 a
       2026-12-06 13:52 UTC) no hay ningún whoami ni net/net1 fuera del agente.
@@ -67,6 +73,10 @@
     net.exe; alerta doble esperada). Controles negativos: net start y net user /domain → solo
     oficiales de nivel 3. /add y /delete: solo en la simulación (no se intenta crear cuentas).
     Simulación del árbol: 25/25. Evidencia: evidence/f6-t1087-t1033-descubrimiento.json.
+  Validación de la v2 (2026-12-06; aprobada a las 14:52 UTC y desplegada a las 14:53 UTC; Javier G., cmd sin
+    administrador): cmd.exe copiado a C:\Users\Public\ossec-agent\wazuh-agent.exe y "net user" lanzado
+    desde él → 100970 nivel 8, T1087.001 (14:53:55). Con la v1 no habría alertado. Simulación: 28/28.
+    Evidencia: clave "version_2_anclada" de evidence/f6-t1087-t1033-descubrimiento.json.
 -->
 <group name="soc_lab,f6,windows,sysmon,discovery,">
 
@@ -75,7 +85,7 @@
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^net\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\s"?(?:user|localgroup)"?(?:\s|$)</field>
     <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)\s/(?:add|del|delete|domain)\b</field>
-    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)\\+ossec-agent\\+wazuh-agent\.exe$</field>
+    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)^C:\\+Program Files \(x86\)\\+ossec-agent\\+wazuh-agent\.exe$</field>
     <description>SOC-LAB: enumeración de cuentas o grupos locales con net.exe (padre: $(win.eventdata.parentImage), usuario: $(win.eventdata.user))</description>
     <mitre>
       <id>T1087.001</id>
