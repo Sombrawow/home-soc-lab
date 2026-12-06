@@ -1,0 +1,319 @@
+{
+  "_comentario": "F6 · Regla 100981 (T1105, táctica Command and Control): Microsoft Defender bloquea una descarga con certutil. Autor: Claude (a petición de Javier G.). Desplegada en el manager a las 14:25 UTC del 2026-12-06; canal Microsoft-Windows-Windows Defender/Operational añadido al agente de LAPTOP a las 14:28 UTC (scripts/enroll-windows.ps1 -Defender, ADR-012). Pruebas en LAPTOP (agente 001) ejecutadas por Javier G. desde cmd sin privilegios de administrador. Alertas: todas las del grupo windows_defender del agente 001 entre las 14:26 y las 14:35 UTC; subconjunto de campos copiados del indexer (wazuh-alerts-*) sin alterar sus valores, salvo saneamiento: nombre del equipo -> LAPTOP. El archivo descargado por la prueba es LICENSE.txt de Atomic Red Team (licencia MIT, texto plano).",
+  "prueba": {
+    "art_urlcache": "Atomic Red Team T1105 'certutil download (urlcache)', GUID dd3b61dd-7bbc-48cd-ab51-49ad1a776df0: cmd /c certutil -urlcache -split -f https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt Atomic-license.txt",
+    "art_verifyctl": "Atomic Red Team T1105 'certutil download (verifyctl)', GUID ffd492e3-0455-4518-9fb1-46527c9f241b: certutil -verifyctl -split -f <la misma URL>",
+    "barra": "certutil /urlcache /f <la misma URL> b.txt",
+    "control_negativo": "certutil -hashfile C:\\Windows\\System32\\notepad.exe SHA256; certutil -urlcache * (sin URL), ejecutados a las 14:15 UTC, antes de añadir el canal: Sysmon los registró sin alerta. En la ventana de esta evidencia, las únicas alertas de Defender son las de las tres descargas bloqueadas"
+  },
+  "resultado": {
+    "comandos": "los tres responden 'Acceso denegado': Defender los bloquea antes de crear el proceso (1116 Trojan:Win32/Ceprolad.A y .B)",
+    "siem": "100981 nivel 12, T1105 / Command and Control, en los tres casos; campo win.eventdata.path con 'CmdLine:_...certutil...'. Además, una 62124 (1117, acción tomada, nivel 3) a las 14:29:38",
+    "regla_100980": "Sysmon no registra el proceso (bloqueado), así que la 100980 no salta: queda sin evidencia (ver su cabecera y ADR-012)"
+  },
+  "alertas": [
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "error Description": "La operación se completó correctamente.",
+            "source ID": "2",
+            "origin ID": "0",
+            "threat ID": "2147726914",
+            "action Name": "No aplicable",
+            "additional Actions String": "No additional actions required",
+            "severity Name": "Grave",
+            "path": "CmdLine:_C:\\\\Windows\\\\System32\\\\cmd.exe /c certutil -urlcache -split -f https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt Atomic-license.txt",
+            "execution ID": "0",
+            "product Name": "Antivirus de Microsoft Defender",
+            "action ID": "9",
+            "category ID": "8",
+            "state": "1",
+            "error Code": "0x00000000",
+            "detection ID": "{F2F94EFF-BFF0-4925-89E7-2731724854D2}",
+            "detection User": "NT AUTHORITY\\\\SYSTEM",
+            "execution Name": "Desconocido",
+            "category Name": "Caballo de Troya",
+            "type ID": "0",
+            "status Code": "1",
+            "threat Name": "Trojan:Win32/Ceprolad.A",
+            "detection Time": "2026-12-06T14:29:13.759Z",
+            "additional Actions ID": "0",
+            "engine Version": "AM: 1.1.26100.4, NIS: 1.1.26100.4",
+            "pre Execution Status": "0",
+            "origin Name": "Desconocido",
+            "fWLink": "https://go.microsoft.com/fwlink/?linkid=37020&amp;name=Trojan:Win32/Ceprolad.A&amp;threatid=2147726914&amp;enterprise=0",
+            "post Clean Status": "0",
+            "security intelligence Version": "AV: 1.463.633.0, AS: 1.463.633.0, NIS: 1.463.633.0",
+            "type Name": "Concreto",
+            "severity ID": "5",
+            "source Name": "Sistema",
+            "process Name": "Unknown",
+            "product Version": "4.18.26100.4"
+          },
+          "system": {
+            "eventID": "1116",
+            "computer": "LAPTOP",
+            "channel": "Microsoft-Windows-Windows Defender/Operational",
+            "providerName": "Microsoft-Windows-Windows Defender"
+          }
+        }
+      },
+      "rule": {
+        "level": 12,
+        "description": "SOC-LAB: Defender bloqueó una descarga con certutil (CmdLine:_C:\\\\Windows\\\\System32\\\\cmd.exe /c certutil -urlcache -split -f https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt Atomic-license.txt)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "windows_defender",
+          "command_and_control"
+        ],
+        "mitre": {
+          "technique": [
+            "Ingress Tool Transfer"
+          ],
+          "id": [
+            "T1105"
+          ],
+          "tactic": [
+            "Command and Control"
+          ]
+        },
+        "id": "100981"
+      },
+      "timestamp": "2026-12-06T14:29:12.614+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "error Description": "La operación se completó correctamente.",
+            "source ID": "2",
+            "origin ID": "0",
+            "threat ID": "2147733363",
+            "action Name": "No aplicable",
+            "additional Actions String": "No additional actions required",
+            "severity Name": "Grave",
+            "path": "CmdLine:_C:\\\\Windows\\\\System32\\\\certutil.exe -verifyctl -split -f https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt",
+            "execution ID": "0",
+            "product Name": "Antivirus de Microsoft Defender",
+            "action ID": "9",
+            "category ID": "8",
+            "state": "1",
+            "error Code": "0x00000000",
+            "detection ID": "{80830E16-31FC-43F8-A289-0CC3C7261795}",
+            "detection User": "NT AUTHORITY\\\\SYSTEM",
+            "execution Name": "Desconocido",
+            "category Name": "Caballo de Troya",
+            "type ID": "0",
+            "status Code": "1",
+            "threat Name": "Trojan:Win32/Ceprolad.B",
+            "detection Time": "2026-12-06T14:29:15.235Z",
+            "additional Actions ID": "0",
+            "engine Version": "AM: 1.1.26100.4, NIS: 1.1.26100.4",
+            "pre Execution Status": "0",
+            "origin Name": "Desconocido",
+            "fWLink": "https://go.microsoft.com/fwlink/?linkid=37020&amp;name=Trojan:Win32/Ceprolad.B&amp;threatid=2147733363&amp;enterprise=0",
+            "post Clean Status": "0",
+            "security intelligence Version": "AV: 1.463.633.0, AS: 1.463.633.0, NIS: 1.463.633.0",
+            "type Name": "Concreto",
+            "severity ID": "5",
+            "source Name": "Sistema",
+            "process Name": "Unknown",
+            "product Version": "4.18.26100.4"
+          },
+          "system": {
+            "eventID": "1116",
+            "computer": "LAPTOP",
+            "channel": "Microsoft-Windows-Windows Defender/Operational",
+            "providerName": "Microsoft-Windows-Windows Defender"
+          }
+        }
+      },
+      "rule": {
+        "level": 12,
+        "description": "SOC-LAB: Defender bloqueó una descarga con certutil (CmdLine:_C:\\\\Windows\\\\System32\\\\certutil.exe -verifyctl -split -f https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "windows_defender",
+          "command_and_control"
+        ],
+        "mitre": {
+          "technique": [
+            "Ingress Tool Transfer"
+          ],
+          "id": [
+            "T1105"
+          ],
+          "tactic": [
+            "Command and Control"
+          ]
+        },
+        "id": "100981"
+      },
+      "timestamp": "2026-12-06T14:29:14.078+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "error Description": "La operación se completó correctamente.",
+            "source ID": "2",
+            "origin ID": "0",
+            "threat ID": "2147726914",
+            "action Name": "No aplicable",
+            "additional Actions String": "No additional actions required",
+            "severity Name": "Grave",
+            "path": "CmdLine:_C:\\\\Windows\\\\System32\\\\certutil.exe /urlcache /f https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt b.txt",
+            "execution ID": "0",
+            "product Name": "Antivirus de Microsoft Defender",
+            "action ID": "9",
+            "category ID": "8",
+            "state": "1",
+            "error Code": "0x00000000",
+            "detection ID": "{F2F94EFF-BFF0-4925-89E7-2731724854D2}",
+            "detection User": "NT AUTHORITY\\\\SYSTEM",
+            "execution Name": "Desconocido",
+            "category Name": "Caballo de Troya",
+            "type ID": "0",
+            "status Code": "1",
+            "threat Name": "Trojan:Win32/Ceprolad.A",
+            "detection Time": "2026-12-06T14:29:13.759Z",
+            "additional Actions ID": "0",
+            "engine Version": "AM: 1.1.26100.4, NIS: 1.1.26100.4",
+            "pre Execution Status": "0",
+            "origin Name": "Desconocido",
+            "fWLink": "https://go.microsoft.com/fwlink/?linkid=37020&amp;name=Trojan:Win32/Ceprolad.A&amp;threatid=2147726914&amp;enterprise=0",
+            "post Clean Status": "0",
+            "security intelligence Version": "AV: 1.463.633.0, AS: 1.463.633.0, NIS: 1.463.633.0",
+            "type Name": "Concreto",
+            "severity ID": "5",
+            "source Name": "Sistema",
+            "process Name": "Unknown",
+            "product Version": "4.18.26100.4"
+          },
+          "system": {
+            "eventID": "1116",
+            "computer": "LAPTOP",
+            "channel": "Microsoft-Windows-Windows Defender/Operational",
+            "providerName": "Microsoft-Windows-Windows Defender"
+          }
+        }
+      },
+      "rule": {
+        "level": 12,
+        "description": "SOC-LAB: Defender bloqueó una descarga con certutil (CmdLine:_C:\\\\Windows\\\\System32\\\\certutil.exe /urlcache /f https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt b.txt)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "windows_defender",
+          "command_and_control"
+        ],
+        "mitre": {
+          "technique": [
+            "Ingress Tool Transfer"
+          ],
+          "id": [
+            "T1105"
+          ],
+          "tactic": [
+            "Command and Control"
+          ]
+        },
+        "id": "100981"
+      },
+      "timestamp": "2026-12-06T14:29:14.122+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "error Description": "La operación se completó correctamente.",
+            "source ID": "2",
+            "origin ID": "0",
+            "threat ID": "2147733363",
+            "action Name": "Quitar",
+            "additional Actions String": "No additional actions required",
+            "severity Name": "Grave",
+            "path": "CmdLine:_C:\\\\Windows\\\\System32\\\\certutil.exe -verifyctl -split -f https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt",
+            "execution ID": "0",
+            "product Name": "Antivirus de Microsoft Defender",
+            "action ID": "3",
+            "category ID": "8",
+            "state": "2",
+            "error Code": "0x00000000",
+            "detection ID": "{80830E16-31FC-43F8-A289-0CC3C7261795}",
+            "detection User": "NT AUTHORITY\\\\SYSTEM",
+            "execution Name": "Desconocido",
+            "category Name": "Caballo de Troya",
+            "type ID": "0",
+            "status Code": "4",
+            "threat Name": "Trojan:Win32/Ceprolad.B",
+            "detection Time": "2026-12-06T14:29:15.235Z",
+            "additional Actions ID": "0",
+            "engine Version": "AM: 1.1.26100.4, NIS: 1.1.26100.4",
+            "pre Execution Status": "0",
+            "origin Name": "Desconocido",
+            "fWLink": "https://go.microsoft.com/fwlink/?linkid=37020&amp;name=Trojan:Win32/Ceprolad.B&amp;threatid=2147733363&amp;enterprise=0",
+            "post Clean Status": "0",
+            "security intelligence Version": "AV: 1.463.633.0, AS: 1.463.633.0, NIS: 1.463.633.0",
+            "type Name": "Concreto",
+            "severity ID": "5",
+            "source Name": "Sistema",
+            "process Name": "Unknown",
+            "remediation User": "NT AUTHORITY\\\\SYSTEM",
+            "product Version": "4.18.26100.4"
+          },
+          "system": {
+            "eventID": "1117",
+            "computer": "LAPTOP",
+            "channel": "Microsoft-Windows-Windows Defender/Operational",
+            "providerName": "Microsoft-Windows-Windows Defender"
+          }
+        }
+      },
+      "rule": {
+        "level": 3,
+        "description": "Windows Defender: Antimalware platform performed an action to protect you from potentially unwanted software ()",
+        "groups": [
+          "windows",
+          "windows_defender"
+        ],
+        "id": "62124"
+      },
+      "timestamp": "2026-12-06T14:29:38.477+0000"
+    }
+  ]
+}

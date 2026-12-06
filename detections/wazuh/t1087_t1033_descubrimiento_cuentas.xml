@@ -23,7 +23,8 @@
     92033 (padre powershell). Sin regla oficial para whoami.exe.
 
   Diseño (orden de evaluación: analysisd baja por la primera hija que coincide y las reglas
-  propias se cargan las últimas; árbol simulado en Python con las 82 reglas oficiales):
+  propias se cargan las últimas; árbol simulado con scripts/pruebas/simular-arbol-sysmon.py
+  y las 82 reglas oficiales; aproximación que solo evalúa <field>):
     - net.exe termina en 92031, 92032 > 92036, 92033 o 92039 según el padre y los argumentos;
       se añaden 92034 y 92037 por si "view" o "use " aparecen en la línea. 92040 (/add) no,
       porque crear cuentas es T1136.001 (100930 en Linux) y aquí se excluye.
@@ -41,9 +42,14 @@
   Falsos positivos conocidos:
     - El agente de Wazuh en Windows ejecuta "net user" (padre wazuh-agent.exe) unas 4 veces al
       día: 64 en 15 días en LAPTOP (indexer, 2026-11-22 a 2026-12-06). Origen dentro del agente
-      sin verificar (ossec.conf no lo explica). Se excluye por parentImage; un atacante con
-      permisos para escribir en "Program Files (x86)\ossec-agent" podría aprovecharlo, pero con
-      esos permisos ya controla el agente.
+      sin verificar (ossec.conf no lo explica). Se excluye por parentImage.
+      PUNTO CIEGO (señalado por el verificador el 2026-12-06): la expresión de exclusión solo exige
+      que la ruta TERMINE en \ossec-agent\wazuh-agent.exe; no está anclada a
+      C:\Program Files (x86)\. Un atacante sin privilegios puede copiar o crear un
+      "wazuh-agent.exe" en una carpeta escribible (p. ej. C:\Users\Public\ossec-agent\) y lanzar
+      net user desde él sin alerta de la 100970 (seguiría la oficial 92031, nivel 3). Corrección
+      propuesta, pendiente de Javier G. porque exige redesplegar en SRV-01 y repetir la prueba:
+      anclar a (?i)^C:\\+Program Files \(x86\)\\+ossec-agent\\+wazuh-agent\.exe$.
     - Administración legítima: un usuario o un script que revisa cuentas (net user, whoami).
       Línea base: en el registro local de Sysmon de LAPTOP (unas 27 h, 2026-12-05 10:22 a
       2026-12-06 13:52 UTC) no hay ningún whoami ni net/net1 fuera del agente.

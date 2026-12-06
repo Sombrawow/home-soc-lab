@@ -1,0 +1,72 @@
+<!--
+  F6 · Regla 100980 · Autor: Claude (a petición de Javier G.: "cuando F6 esté completo me avisas", 2026-12-06)
+  Descarga de archivos con certutil.exe (-urlcache o -verifyctl con una URL), cualquier extensión.
+
+  MITRE ATT&CK (comprobado el 2026-12-06 en attack.mitre.org; la web publica la v20):
+    T1105 Ingress Tool Transfer, táctica Command and Control (TA0011). "On Windows, adversaries
+    may use various utilities to download tools, such as copy, finger, certutil, and PowerShell".
+    https://attack.mitre.org/techniques/T1105/  (estrategia de detección DET0060)
+    T1105 está en la base de Wazuh 4.14.10 (la usa la oficial 92075).
+
+  Fuente de datos: Sysmon EventID 1 (creación de proceso) en el agente Windows. La configuración
+    de ADR-004 (sysmon-modular 15.21) incluye certutil.exe por OriginalFileName (l. 2529,
+    ProcessCreate onmatch="include", T1202). Campos: win.eventdata.originalFileName y
+    win.eventdata.commandLine.
+    Sintaxis: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+
+  Cobertura oficial (0800-sysmon_id_1.xml, v4.14.10):
+    92075 (nivel 12, T1105): certutil con "-urlcache" SOLO si el destino acaba en .dll o .exe.
+    92016/92017 (nivel 13): certutil renombrado. 92018/92072/92073: -decode (T1140).
+    Hueco: descargas de .ps1, .bat, .zip, .txt, .b64 (luego -decode), la variante -verifyctl y
+    la forma con barra (/urlcache). La 100980 cubre ese hueco; con .exe/.dll gana la 92075
+    (hermana anterior) y la 100980 no se evalúa: sin duplicado.
+
+  Diseño (orden de evaluación: analysisd baja por la primera hija que coincide y las reglas
+  propias se cargan las últimas; árbol simulado con scripts/pruebas/simular-arbol-sysmon.py
+  y las 82 reglas oficiales; aproximación que solo evalúa <field>):
+    Padres: 61603 (caso normal); 92032 (cmd /C, que es como lo lanza Atomic Red Team) con su
+    hija 92034; 92000 (padre wscript/cscript, nivel 4: sin ella la simulación muestra que se
+    queda el evento, p. ej. una macro o un .vbs que descarga) con su hija 92003 (binario en
+    Users\Public o AppData\Local\Temp). 92001 y 92002 no: miran rutas de intérpretes o de
+    cmd.exe en la línea de comandos. No se cuelga de 92016 (certutil renombrado): ya da una
+    alerta de nivel 13.
+    Expresión: parámetro -urlcache o -verifyctl con - o / (certutil acepta los dos prefijos:
+    sin verificar en Microsoft Learn; se comprueba en la prueba), más una URL http(s) o ftp.
+    "certutil -urlcache *" (listar la caché, sin URL) no alerta.
+
+  Falsos positivos conocidos:
+    - Administradores que descargan una CRL o un certificado con -urlcache. Línea base: ningún
+      certutil en el indexer (30 días, todos los agentes) ni en el registro local de Sysmon de
+      LAPTOP (~27 h, 2026-12-05 10:22 a 2026-12-06 13:52 UTC).
+  Limitaciones: descargas con PowerShell (Invoke-WebRequest, Net.WebClient), bitsadmin,
+    curl.exe sin -o .exe y similares no están cubiertas por esta regla. Microsoft Defender puede
+    bloquear la descarga; la creación del proceso se registra igual.
+  Nivel: 10 → riesgo Media (ADR-007): entra en la cola de F7 sin notificar en F8. Con .exe/.dll
+    sigue la 92075 (nivel 12, Alta).
+
+  ESTADO: NO VALIDADA, no cuenta para la meta de F6. Desplegada en SRV-01 el 2026-12-06 a las
+    14:13 UTC. En la prueba de LAPTOP (14:15 UTC) Microsoft Defender bloqueó las tres descargas
+    antes de crear el proceso (1116 Trojan:Win32/Ceprolad.A y .B): sin EID 1 no hay alerta. Los
+    controles negativos sí se registraron y no alertaron. Decisión de Javier G.: no desactivar Defender
+    para la prueba; el intento bloqueado se cubre con la 100981 (canal de Defender, ADR-012). Esta
+    regla se mantiene para equipos sin Defender o variantes que Defender no reconozca.
+
+  Validación prevista: Atomic Red Team T1105 "certutil download (urlcache)", GUID
+    dd3b61dd-7bbc-48cd-ab51-49ad1a776df0 (cmd /c certutil -urlcache -split -f <LICENSE.txt de
+    ART> Atomic-license.txt) y "certutil download (verifyctl)", GUID
+    ffd492e3-0455-4518-9fb1-46527c9f241b; controles negativos: certutil -hashfile y
+    certutil -urlcache * (sin URL).
+-->
+<group name="soc_lab,f6,windows,sysmon,command_and_control,">
+
+  <rule id="100980" level="10">
+    <if_sid>61603, 92000, 92003, 92032, 92034</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^certutil\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[\s"][-/](?:urlcache|verifyctl)\b.*(?:https?|ftp)://</field>
+    <description>SOC-LAB: certutil usado para descargar un archivo (línea: $(win.eventdata.commandLine), padre: $(win.eventdata.parentImage))</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+</group>

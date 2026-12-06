@@ -15,6 +15,7 @@
       4. Escribe la contraseña de registro en authd.pass con permisos solo para SYSTEM y Administradores.
       5. (-Sysmon) Verifica el sha256 de la configuración, descarga Sysmon, verifica su firma, lo instala
          o actualiza su configuración y añade el canal Sysmon/Operational al ossec.conf del agente.
+      5b. (-Defender) Añade el canal de Microsoft Defender al ossec.conf del agente.
       6. Arranca el servicio, espera al enrolado (client.keys) y borra authd.pass.
 
     Fuentes (consultadas el 2026-11-22):
@@ -38,13 +39,21 @@
 .PARAMETER Sysmon
     Instala Sysmon (o actualiza su configuración) y añade su canal al agente.
 
+.PARAMETER Defender
+    Añade el canal Microsoft-Windows-Windows Defender/Operational al agente (ADR-012). En un agente ya
+    instalado y enrolado, el script se salta la instalación, añade el canal y reinicia el servicio.
+    Fuente: https://documentation.wazuh.com/current/user-manual/capabilities/malware-detection/win-defender-logs-collection.html
+
 .EXAMPLE
-    .\scripts\enroll-windows.ps1 -Manager 192.0.2.16 -AgentName LAPTOP -Sysmon
+    .\scripts\enroll-windows.ps1 -Manager 192.0.2.16 -AgentName LAPTOP -Sysmon -Defender
 
 .NOTES
     Reversión en el equipo (PowerShell como administrador):
       msiexec.exe /x "$env:TEMP\wazuh-agent-<versión>.msi" /q     # o desinstalar "Wazuh Agent" desde Configuración
       & "$env:ProgramFiles\Sysmon\Sysmon64.exe" -u                # solo si se instaló Sysmon
+    Quitar solo el canal de Defender (-Defender), con el agente parado:
+      Copy-Item "${env:ProgramFiles(x86)}\ossec-agent\ossec.conf.pre-defender" "${env:ProgramFiles(x86)}\ossec-agent\ossec.conf" -Force
+      Restart-Service WazuhSvc
     En el manager, dar de baja el agente:
       sudo /var/ossec/bin/manage_agents -r <ID>                    # sin verificar en la documentación de 4.14
 #>
@@ -55,6 +64,7 @@ param(
     [string]$AgentGroup,
     [string]$WazuhVersion = '4.14.10-1',
     [switch]$Sysmon,
+    [switch]$Defender,
     [string]$SysmonConfig,
     [string]$SysmonConfigSha256 = '64bec37ba849c5f2934a55d2a29e7ddfae46a30d56f7f2908d1f8a454898797e'
 )
@@ -100,6 +110,22 @@ function Assert-Firma([string]$ruta, [string]$patronFirmante) {
         throw "Firma no válida en ${ruta}: estado '$($sig.Status)', firmante '$($sig.SignerCertificate.Subject)'. Se aborta."
     }
     Write-Host "Firma válida: $($sig.SignerCertificate.Subject)"
+}
+
+# Añade un canal de eventos de Windows al ossec.conf del agente (idempotente): se inserta antes del
+# último </ossec_config> y se guarda una copia previa ossec.conf.pre-<sufijo>.
+function Add-CanalEventos([string]$canal, [string]$sufijo) {
+    $conf = [IO.File]::ReadAllText($OssecConf)
+    if ($conf -notmatch [regex]::Escape("<location>$canal</location>")) {
+        Copy-Item $OssecConf "$OssecConf.pre-$sufijo" -Force
+        $bloque = "  <localfile>`r`n    <location>$canal</location>`r`n    <log_format>eventchannel</log_format>`r`n  </localfile>`r`n"
+        $i = $conf.LastIndexOf('</ossec_config>')
+        if ($i -lt 0) { throw "No se encuentra </ossec_config> en $OssecConf." }
+        [IO.File]::WriteAllText($OssecConf, $conf.Insert($i, $bloque), (New-Object Text.UTF8Encoding($false)))
+        Write-Host "Canal $canal añadido a ossec.conf (copia previa: ossec.conf.pre-$sufijo)"
+    } else {
+        Write-Host "El canal $canal ya estaba en ossec.conf"
+    }
 }
 
 # 1. Comprobaciones previas ------------------------------------------------------------------------
@@ -193,18 +219,13 @@ if ($Sysmon) {
     if ($r.Codigo -ne 0) { throw "Sysmon64 terminó con código $($r.Codigo)." }
     if ((Get-Service -Name Sysmon64).Status -ne 'Running') { throw 'El servicio Sysmon64 no está en marcha.' }
 
-    # Canal de Sysmon en el agente (idempotente): se inserta antes del último </ossec_config>.
-    $conf = [IO.File]::ReadAllText($OssecConf)
-    if ($conf -notmatch 'Microsoft-Windows-Sysmon/Operational') {
-        Copy-Item $OssecConf "$OssecConf.pre-sysmon" -Force
-        $bloque = "  <localfile>`r`n    <location>Microsoft-Windows-Sysmon/Operational</location>`r`n    <log_format>eventchannel</log_format>`r`n  </localfile>`r`n"
-        $i = $conf.LastIndexOf('</ossec_config>')
-        if ($i -lt 0) { throw "No se encuentra </ossec_config> en $OssecConf." }
-        [IO.File]::WriteAllText($OssecConf, $conf.Insert($i, $bloque), (New-Object Text.UTF8Encoding($false)))
-        Write-Host 'Canal Sysmon añadido a ossec.conf (copia previa: ossec.conf.pre-sysmon)'
-    } else {
-        Write-Host 'El canal Sysmon ya estaba en ossec.conf'
-    }
+    Add-CanalEventos 'Microsoft-Windows-Sysmon/Operational' 'sysmon'
+}
+
+# 5b. Canal de Microsoft Defender (opcional, ADR-012) --------------------------------------------------
+if ($Defender) {
+    Paso 'Canal de Microsoft Defender'
+    Add-CanalEventos 'Microsoft-Windows-Windows Defender/Operational' 'defender'
 }
 
 # 6. Arranque y enrolado -----------------------------------------------------------------------------
@@ -219,8 +240,9 @@ if (Test-Path $OssecLog) {
     Get-Content $OssecLog -Tail 40 | Select-String -Pattern 'Valid key received|Connected to the server|ERROR' | Select-Object -Last 6 | ForEach-Object { $_.Line }
 }
 if ($ok) {
-    Remove-Item $AuthPass -Force
-    Write-Host "`nEnrolado correcto: client.keys creado y authd.pass borrado." -ForegroundColor Green
+    # En un agente ya enrolado (p. ej. solo -Defender) no se crea authd.pass: se borra solo si existe.
+    if (Test-Path $AuthPass) { Remove-Item $AuthPass -Force }
+    Write-Host "`nEnrolado correcto: client.keys presente y authd.pass borrado o inexistente." -ForegroundColor Green
     Write-Host "Comprueba en la API que el agente '$AgentName' aparece como Active."
 } else {
     Write-Warning "No se ha creado client.keys en 60 s. authd.pass se conserva para reintentar; revisa $OssecLog."
