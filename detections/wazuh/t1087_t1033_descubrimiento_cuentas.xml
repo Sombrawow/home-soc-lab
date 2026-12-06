@@ -1,0 +1,100 @@
+<!--
+  F6 · Reglas 100970, 100971 y 100972 · Autor: Claude (a petición de Javier G.: "adelante", 2026-12-06)
+  Descubrimiento de cuentas locales y del usuario actual en Windows (táctica Discovery, TA0007).
+
+  MITRE ATT&CK (comprobado el 2026-12-06 en attack.mitre.org; la web ya publica la v20):
+    - T1087.001 Account Discovery: Local Account (Discovery). "Commands such as net user and
+      net localgroup of the Net utility ... can list local users and groups."
+      https://attack.mitre.org/techniques/T1087/001/  (analítica AN0846, DET0303)
+    - T1033 System Owner/User Discovery (Discovery): whoami.
+    Los dos ID están en la base de Wazuh 4.14.10 (ruleset/mitre/enterprise-attack.json, tag
+    v4.14.10, descargado el 2026-12-06), así que la alerta lleva rule.mitre.* (ver ADR-010).
+
+  Fuente de datos: Sysmon EventID 1 (creación de proceso) en el agente Windows. La configuración
+    de ADR-004 (sysmon-modular 15.21) incluye CommandLine "net user"/"net localgroup" (l. 2413)
+    y OriginalFileName whoami.exe (l. 2423) en ProcessCreate onmatch="include".
+    Campos: win.eventdata.originalFileName (identifica el binario aunque se renombre),
+    win.eventdata.commandLine y win.eventdata.parentImage.
+    Sintaxis (negate en <field>): https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+
+  Cobertura oficial (0800-sysmon_id_1.xml, v4.14.10), toda de nivel 3 (riesgo Baja, no entra en F7):
+    92031 net.exe/net1.exe (regex sin anclar: también salta con Battle.net.exe en LAPTOP),
+    92039 "user\s" (no salta con un "net user" sin argumentos), 92032/92036 (cmd /C),
+    92033 (padre powershell). Sin regla oficial para whoami.exe.
+
+  Diseño (orden de evaluación: analysisd baja por la primera hija que coincide y las reglas
+  propias se cargan las últimas; árbol simulado en Python con las 82 reglas oficiales):
+    - net.exe termina en 92031, 92032 > 92036, 92033 o 92039 según el padre y los argumentos;
+      se añaden 92034 y 92037 por si "view" o "use " aparecen en la línea. 92040 (/add) no,
+      porque crear cuentas es T1136.001 (100930 en Linux) y aquí se excluye.
+    - whoami.exe termina en 61603 (sin oficial) o en 92032 (cmd /C).
+    - Rutas: en el evento decodificado cada separador llega como dos barras invertidas
+      (comprobado en el indexer el 2026-12-06: parentImage 'C:\\Program Files (x86)\\...';
+      tuning_windows.xml usa \\\\ por lo mismo). Las exclusiones usan \\+ (una o más) para no
+      depender de esa representación.
+    - 100970 excluye /add, /del, /delete (modificación, no descubrimiento) y /domain
+      (T1087.002; no hay dominio en el laboratorio).
+    - 100971 cubre net1.exe invocado directamente (no como hijo de net.exe): evita la
+      detección centrada en net.exe y no se ve en uso normal. net.exe siempre lanza net1.exe;
+      ese hijo no alerta para no duplicar la 100970.
+
+  Falsos positivos conocidos:
+    - El agente de Wazuh en Windows ejecuta "net user" (padre wazuh-agent.exe) unas 4 veces al
+      día: 64 en 15 días en LAPTOP (indexer, 2026-11-22 a 2026-12-06). Origen dentro del agente
+      sin verificar (ossec.conf no lo explica). Se excluye por parentImage; un atacante con
+      permisos para escribir en "Program Files (x86)\ossec-agent" podría aprovecharlo, pero con
+      esos permisos ya controla el agente.
+    - Administración legítima: un usuario o un script que revisa cuentas (net user, whoami).
+      Línea base: en el registro local de Sysmon de LAPTOP (unas 27 h, 2026-12-05 10:22 a
+      2026-12-06 13:52 UTC) no hay ningún whoami ni net/net1 fuera del agente.
+  Limitaciones: Get-LocalUser / Get-LocalGroupMember (cmdlets, sin proceso nuevo) no se ven
+    sin el canal PowerShell/Operational, que LAPTOP no envía. pwsh 7 no se registra (ADR-004,
+    ver 100960). WMI (wmic useraccount) y "query user" (quser) no están cubiertos.
+  Nivel: 8, 10 y 7 → riesgo Media (ADR-007): entran en la cola de F7 sin notificar en F8.
+
+  Validación (2026-12-06, LAPTOP, Javier G. desde cmd sin administrador; desplegadas a las 14:00 UTC):
+    Atomic Red Team T1087.001 "Enumerate all accounts on Windows (Local)", GUID
+    80887bec-5a9b-4efc-a81d-f83eb2eb32ab → 100970 en net user, net localgroup "Users" y
+    net localgroup. Propios: net user desde PowerShell → 100970; net1 user directo → 100971;
+    whoami /all (cmd) y whoami /priv (PowerShell) → 100972; whoami.exe y net.exe renombrados en
+    C:\tmp → 100972 y 100970 (y 100971 por el net1.exe hijo de n.exe: su padre ya no termina en
+    net.exe; alerta doble esperada). Controles negativos: net start y net user /domain → solo
+    oficiales de nivel 3. /add y /delete: solo en la simulación (no se intenta crear cuentas).
+    Simulación del árbol: 25/25. Evidencia: evidence/f6-t1087-t1033-descubrimiento.json.
+-->
+<group name="soc_lab,f6,windows,sysmon,discovery,">
+
+  <rule id="100970" level="8">
+    <if_sid>92031, 92032, 92033, 92034, 92036, 92037, 92039</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^net\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s"?(?:user|localgroup)"?(?:\s|$)</field>
+    <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)\s/(?:add|del|delete|domain)\b</field>
+    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)\\+ossec-agent\\+wazuh-agent\.exe$</field>
+    <description>SOC-LAB: enumeración de cuentas o grupos locales con net.exe (padre: $(win.eventdata.parentImage), usuario: $(win.eventdata.user))</description>
+    <mitre>
+      <id>T1087.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="100971" level="10">
+    <if_sid>92031, 92032, 92033, 92034, 92037, 92039</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^net1\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s"?(?:user|localgroup)"?(?:\s|$)</field>
+    <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)\s/(?:add|del|delete|domain)\b</field>
+    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)\\+net\.exe$</field>
+    <description>SOC-LAB: net1.exe ejecutado directamente para enumerar cuentas locales (padre: $(win.eventdata.parentImage), usuario: $(win.eventdata.user))</description>
+    <mitre>
+      <id>T1087.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="100972" level="7">
+    <if_sid>61603, 92032</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^whoami\.exe$</field>
+    <description>SOC-LAB: whoami ejecutado (línea: $(win.eventdata.commandLine), padre: $(win.eventdata.parentImage))</description>
+    <mitre>
+      <id>T1033</id>
+    </mitre>
+  </rule>
+
+</group>

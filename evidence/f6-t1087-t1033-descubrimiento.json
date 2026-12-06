@@ -1,0 +1,919 @@
+{
+  "_comentario": "F6 · Reglas 100970 y 100971 (T1087.001) y 100972 (T1033), táctica Discovery. Autor: Claude (a petición de Javier G.). Desplegadas en el manager a las 14:00 UTC del 2026-12-06. Pruebas en LAPTOP (agente 001) ejecutadas por Javier G. desde cmd sin privilegios de administrador. Alertas: todas las del agente 001 con originalFileName net.exe, net1.exe o whoami.exe entre las 14:02:30 y las 14:06:30 UTC; subconjunto de campos copiados del indexer (wazuh-alerts-*) sin alterar sus valores, salvo saneamiento: nombre del equipo -> LAPTOP, usuarios de Windows -> <usuario> (en user, computer, message, description y rutas) y prefijo de ProcessGuid/LogonGuid de Sysmon -> <maquina>. Diseño y falsos positivos: cabecera de detections/wazuh/t1087_t1033_descubrimiento_cuentas.xml.",
+  "prueba": {
+    "control_negativo": "net start; net user /domain (14:03:03)",
+    "art_T1087.001": "Atomic Red Team T1087.001 'Enumerate all accounts on Windows (Local)', GUID 80887bec-5a9b-4efc-a81d-f83eb2eb32ab: net user & dir c:\\Users\\ & cmdkey.exe /list & net localgroup \"Users\" & net localgroup (14:03:12)",
+    "variantes": "powershell -NoProfile -Command \"net user\"; net1 user; whoami /all; powershell -NoProfile -Command \"whoami /priv\" (14:03:29)",
+    "renombrado": "copy whoami.exe C:\\tmp\\w.exe y net.exe C:\\tmp\\n.exe; C:\\tmp\\w.exe; C:\\tmp\\n.exe user (14:06:00). Primer intento fallido: mkdir C:\\tmp ya existía y el && cortó la cadena (error del comando entregado por Claude)."
+  },
+  "resultado": {
+    "control_negativo": "solo oficiales de nivel 3 (92031 net start, 92039 net user /domain); ninguna de 100970-100972",
+    "art_T1087.001": "100970 nivel 8, T1087.001 / Discovery en net user, net localgroup \"Users\" y net localgroup; los net1.exe hijos de net.exe quedan en la 92031 (sin duplicar); cmdkey y dir no tienen regla (fuera de alcance)",
+    "variantes": "100970 con padre powershell.exe; 100971 nivel 10 con net1 directo (padre cmd.exe); 100972 nivel 7, T1033 / Discovery con padre cmd.exe y con padre powershell.exe",
+    "renombrado": "100972 con image C:\\tmp\\w.exe y originalFileName whoami.exe; 100970 con image C:\\tmp\\n.exe y originalFileName net.exe; además, el net1.exe hijo de n.exe dispara la 100971 (su padre ya no termina en net.exe): alerta doble esperada, un net1 lanzado por un net.exe renombrado también es sospechoso"
+  },
+  "alertas": [
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "net  start",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:04.694\r\nProcessGuid: {<maquina>-6b18-6b15-cb0e-000000002000}\r\nProcessId: 18540\r\nImage: C:\\Windows\\System32\\net.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net.exe\r\nCommandLine: net  start  \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=3B0F836C81F49026DDDE7D86E4C2F4D17ED6D71F,MD5=8A1E71312BD2AAE202652113049CDBD1,SHA256=BB3E638C8B5B6EF80847E364AEEF2796CAD25D3539CF9B41D3820FA48943E777,IMPHASH=EF46B86C2346DA0A991DE4B78AAF4E75\r\nParentProcessGuid: {<maquina>-6b16-6b15-c80e-000000002000}\r\nParentProcessId: 12048\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 3,
+        "description": "Discovery activity executed",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "Account Discovery"
+          ],
+          "id": [
+            "T1087"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "92031"
+      },
+      "timestamp": "2026-12-06T14:03:03.547+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net1.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+            "parentCommandLine": "net  start",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "C:\\\\WINDOWS\\\\system32\\\\net1  start",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:04.708\r\nProcessGuid: {<maquina>-6b18-6b15-cc0e-000000002000}\r\nProcessId: 22460\r\nImage: C:\\Windows\\System32\\net1.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net1.exe\r\nCommandLine: C:\\WINDOWS\\system32\\net1  start  \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=86168820522623D98038E48820529755755BC847,MD5=158DB954503C803C0840DD424FB608F8,SHA256=8489DB35375D890314EB8F7CD9E0CBD3866475F4E252865F00F649B0A02FD757,IMPHASH=98A56655C7E54BCE7F55B3F01AB5B07E\r\nParentProcessGuid: {<maquina>-6b18-6b15-cb0e-000000002000}\r\nParentProcessId: 18540\r\nParentImage: C:\\Windows\\System32\\net.exe\r\nParentCommandLine: net  start  \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 3,
+        "description": "Discovery activity executed",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "Account Discovery"
+          ],
+          "id": [
+            "T1087"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "92031"
+      },
+      "timestamp": "2026-12-06T14:03:03.550+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "net  user /domain",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:04.729\r\nProcessGuid: {<maquina>-6b18-6b15-cd0e-000000002000}\r\nProcessId: 3572\r\nImage: C:\\Windows\\System32\\net.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net.exe\r\nCommandLine: net  user /domain \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=3B0F836C81F49026DDDE7D86E4C2F4D17ED6D71F,MD5=8A1E71312BD2AAE202652113049CDBD1,SHA256=BB3E638C8B5B6EF80847E364AEEF2796CAD25D3539CF9B41D3820FA48943E777,IMPHASH=EF46B86C2346DA0A991DE4B78AAF4E75\r\nParentProcessGuid: {<maquina>-6b16-6b15-c80e-000000002000}\r\nParentProcessId: 12048\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 3,
+        "description": "A net.exe account discovery command was initiated",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "Account Discovery"
+          ],
+          "id": [
+            "T1087"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "92039"
+      },
+      "timestamp": "2026-12-06T14:03:03.551+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net1.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+            "parentCommandLine": "net  user /domain",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "C:\\\\WINDOWS\\\\system32\\\\net1  user /domain",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:04.739\r\nProcessGuid: {<maquina>-6b18-6b15-ce0e-000000002000}\r\nProcessId: 16048\r\nImage: C:\\Windows\\System32\\net1.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net1.exe\r\nCommandLine: C:\\WINDOWS\\system32\\net1  user /domain \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=86168820522623D98038E48820529755755BC847,MD5=158DB954503C803C0840DD424FB608F8,SHA256=8489DB35375D890314EB8F7CD9E0CBD3866475F4E252865F00F649B0A02FD757,IMPHASH=98A56655C7E54BCE7F55B3F01AB5B07E\r\nParentProcessGuid: {<maquina>-6b18-6b15-cd0e-000000002000}\r\nParentProcessId: 3572\r\nParentImage: C:\\Windows\\System32\\net.exe\r\nParentCommandLine: net  user /domain \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 3,
+        "description": "A net.exe account discovery command was initiated",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "Account Discovery"
+          ],
+          "id": [
+            "T1087"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "92039"
+      },
+      "timestamp": "2026-12-06T14:03:03.552+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "net  user",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:13.348\r\nProcessGuid: {<maquina>-6b21-6b15-d10e-000000002000}\r\nProcessId: 19480\r\nImage: C:\\Windows\\System32\\net.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net.exe\r\nCommandLine: net  user \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=3B0F836C81F49026DDDE7D86E4C2F4D17ED6D71F,MD5=8A1E71312BD2AAE202652113049CDBD1,SHA256=BB3E638C8B5B6EF80847E364AEEF2796CAD25D3539CF9B41D3820FA48943E777,IMPHASH=EF46B86C2346DA0A991DE4B78AAF4E75\r\nParentProcessGuid: {<maquina>-6b16-6b15-c80e-000000002000}\r\nParentProcessId: 12048\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 8,
+        "description": "SOC-LAB: enumeración de cuentas o grupos locales con net.exe (padre: C:\\\\Windows\\\\System32\\\\cmd.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "Local Account"
+          ],
+          "id": [
+            "T1087.001"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100970"
+      },
+      "timestamp": "2026-12-06T14:03:12.214+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net1.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+            "parentCommandLine": "net  user",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "C:\\\\WINDOWS\\\\system32\\\\net1  user",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:13.379\r\nProcessGuid: {<maquina>-6b21-6b15-d20e-000000002000}\r\nProcessId: 15060\r\nImage: C:\\Windows\\System32\\net1.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net1.exe\r\nCommandLine: C:\\WINDOWS\\system32\\net1  user \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=86168820522623D98038E48820529755755BC847,MD5=158DB954503C803C0840DD424FB608F8,SHA256=8489DB35375D890314EB8F7CD9E0CBD3866475F4E252865F00F649B0A02FD757,IMPHASH=98A56655C7E54BCE7F55B3F01AB5B07E\r\nParentProcessGuid: {<maquina>-6b21-6b15-d10e-000000002000}\r\nParentProcessId: 19480\r\nParentImage: C:\\Windows\\System32\\net.exe\r\nParentCommandLine: net  user \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 3,
+        "description": "Discovery activity executed",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "Account Discovery"
+          ],
+          "id": [
+            "T1087"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "92031"
+      },
+      "timestamp": "2026-12-06T14:03:12.217+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "net  localgroup \\\"Users\\\"",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:13.425\r\nProcessGuid: {<maquina>-6b21-6b15-d40e-000000002000}\r\nProcessId: 20908\r\nImage: C:\\Windows\\System32\\net.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net.exe\r\nCommandLine: net  localgroup \"Users\" \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=3B0F836C81F49026DDDE7D86E4C2F4D17ED6D71F,MD5=8A1E71312BD2AAE202652113049CDBD1,SHA256=BB3E638C8B5B6EF80847E364AEEF2796CAD25D3539CF9B41D3820FA48943E777,IMPHASH=EF46B86C2346DA0A991DE4B78AAF4E75\r\nParentProcessGuid: {<maquina>-6b16-6b15-c80e-000000002000}\r\nParentProcessId: 12048\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 8,
+        "description": "SOC-LAB: enumeración de cuentas o grupos locales con net.exe (padre: C:\\\\Windows\\\\System32\\\\cmd.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "Local Account"
+          ],
+          "id": [
+            "T1087.001"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100970"
+      },
+      "timestamp": "2026-12-06T14:03:12.221+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net1.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+            "parentCommandLine": "net  localgroup \\\"Users\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "C:\\\\WINDOWS\\\\system32\\\\net1  localgroup \\\"Users\\\"",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:13.442\r\nProcessGuid: {<maquina>-6b21-6b15-d50e-000000002000}\r\nProcessId: 22464\r\nImage: C:\\Windows\\System32\\net1.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net1.exe\r\nCommandLine: C:\\WINDOWS\\system32\\net1  localgroup \"Users\" \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=86168820522623D98038E48820529755755BC847,MD5=158DB954503C803C0840DD424FB608F8,SHA256=8489DB35375D890314EB8F7CD9E0CBD3866475F4E252865F00F649B0A02FD757,IMPHASH=98A56655C7E54BCE7F55B3F01AB5B07E\r\nParentProcessGuid: {<maquina>-6b21-6b15-d40e-000000002000}\r\nParentProcessId: 20908\r\nParentImage: C:\\Windows\\System32\\net.exe\r\nParentCommandLine: net  localgroup \"Users\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 3,
+        "description": "Discovery activity executed",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "Account Discovery"
+          ],
+          "id": [
+            "T1087"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "92031"
+      },
+      "timestamp": "2026-12-06T14:03:12.222+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "net  localgroup",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:13.462\r\nProcessGuid: {<maquina>-6b21-6b15-d60e-000000002000}\r\nProcessId: 19280\r\nImage: C:\\Windows\\System32\\net.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net.exe\r\nCommandLine: net  localgroup\r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=3B0F836C81F49026DDDE7D86E4C2F4D17ED6D71F,MD5=8A1E71312BD2AAE202652113049CDBD1,SHA256=BB3E638C8B5B6EF80847E364AEEF2796CAD25D3539CF9B41D3820FA48943E777,IMPHASH=EF46B86C2346DA0A991DE4B78AAF4E75\r\nParentProcessGuid: {<maquina>-6b16-6b15-c80e-000000002000}\r\nParentProcessId: 12048\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 8,
+        "description": "SOC-LAB: enumeración de cuentas o grupos locales con net.exe (padre: C:\\\\Windows\\\\System32\\\\cmd.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "Local Account"
+          ],
+          "id": [
+            "T1087.001"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100970"
+      },
+      "timestamp": "2026-12-06T14:03:12.224+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net1.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+            "parentCommandLine": "net  localgroup",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "C:\\\\WINDOWS\\\\system32\\\\net1  localgroup",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:13.477\r\nProcessGuid: {<maquina>-6b21-6b15-d70e-000000002000}\r\nProcessId: 3496\r\nImage: C:\\Windows\\System32\\net1.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net1.exe\r\nCommandLine: C:\\WINDOWS\\system32\\net1  localgroup\r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=86168820522623D98038E48820529755755BC847,MD5=158DB954503C803C0840DD424FB608F8,SHA256=8489DB35375D890314EB8F7CD9E0CBD3866475F4E252865F00F649B0A02FD757,IMPHASH=98A56655C7E54BCE7F55B3F01AB5B07E\r\nParentProcessGuid: {<maquina>-6b21-6b15-d60e-000000002000}\r\nParentProcessId: 19280\r\nParentImage: C:\\Windows\\System32\\net.exe\r\nParentCommandLine: net  localgroup\r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 3,
+        "description": "Discovery activity executed",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "Account Discovery"
+          ],
+          "id": [
+            "T1087"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "92031"
+      },
+      "timestamp": "2026-12-06T14:03:12.227+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "parentCommandLine": "powershell  -NoProfile -Command \\\"net user\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\net.exe\\\" user",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:30.774\r\nProcessGuid: {<maquina>-6b32-6b15-db0e-000000002000}\r\nProcessId: 22232\r\nImage: C:\\Windows\\System32\\net.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net.exe\r\nCommandLine: \"C:\\WINDOWS\\system32\\net.exe\" user\r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=3B0F836C81F49026DDDE7D86E4C2F4D17ED6D71F,MD5=8A1E71312BD2AAE202652113049CDBD1,SHA256=BB3E638C8B5B6EF80847E364AEEF2796CAD25D3539CF9B41D3820FA48943E777,IMPHASH=EF46B86C2346DA0A991DE4B78AAF4E75\r\nParentProcessGuid: {<maquina>-6b32-6b15-da0e-000000002000}\r\nParentProcessId: 21860\r\nParentImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentCommandLine: powershell  -NoProfile -Command \"net user\"  \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 8,
+        "description": "SOC-LAB: enumeración de cuentas o grupos locales con net.exe (padre: C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "Local Account"
+          ],
+          "id": [
+            "T1087.001"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100970"
+      },
+      "timestamp": "2026-12-06T14:03:29.288+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net1.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\net.exe\\\" user",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\net.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "C:\\\\WINDOWS\\\\system32\\\\net1 user",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:30.788\r\nProcessGuid: {<maquina>-6b32-6b15-dc0e-000000002000}\r\nProcessId: 17620\r\nImage: C:\\Windows\\System32\\net1.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net1.exe\r\nCommandLine: C:\\WINDOWS\\system32\\net1 user\r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=86168820522623D98038E48820529755755BC847,MD5=158DB954503C803C0840DD424FB608F8,SHA256=8489DB35375D890314EB8F7CD9E0CBD3866475F4E252865F00F649B0A02FD757,IMPHASH=98A56655C7E54BCE7F55B3F01AB5B07E\r\nParentProcessGuid: {<maquina>-6b32-6b15-db0e-000000002000}\r\nParentProcessId: 22232\r\nParentImage: C:\\Windows\\System32\\net.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\net.exe\" user\r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 3,
+        "description": "Discovery activity executed",
+        "groups": [
+          "sysmon",
+          "sysmon_eid1_detections",
+          "windows"
+        ],
+        "mitre": {
+          "technique": [
+            "Account Discovery"
+          ],
+          "id": [
+            "T1087"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "92031"
+      },
+      "timestamp": "2026-12-06T14:03:29.297+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "whoami.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\whoami.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1033,technique_name=System Owner/User Discovery",
+            "commandLine": "whoami  /all",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1033,technique_name=System Owner/User Discovery\r\nUtcTime: 2026-12-06 14:03:30.841\r\nProcessGuid: {<maquina>-6b32-6b15-de0e-000000002000}\r\nProcessId: 23360\r\nImage: C:\\Windows\\System32\\whoami.exe\r\nFileVersion: 10.0.26100.1882 (WinBuild.160101.0800)\r\nDescription: whoami - displays logged on user information\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: whoami.exe\r\nCommandLine: whoami  /all  \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=C23488BA47972B04F795D34B35C8257EC4B7AC9D,MD5=956692DADC5B2CEB46E9219F7A5BEFFA,SHA256=23240EF9F8B0A9A324110B1C2331DE31DC1B0E08F5359CB707E51A939AF56CD3,IMPHASH=E4464BCD92DF7AC69CCD074CB9C0EFED\r\nParentProcessGuid: {<maquina>-6b16-6b15-c80e-000000002000}\r\nParentProcessId: 12048\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 7,
+        "description": "SOC-LAB: whoami ejecutado (línea: whoami  /all, padre: C:\\\\Windows\\\\System32\\\\cmd.exe)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "System Owner/User Discovery"
+          ],
+          "id": [
+            "T1033"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100972"
+      },
+      "timestamp": "2026-12-06T14:03:29.303+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net1.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "net1  user",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:03:30.824\r\nProcessGuid: {<maquina>-6b32-6b15-dd0e-000000002000}\r\nProcessId: 10300\r\nImage: C:\\Windows\\System32\\net1.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net1.exe\r\nCommandLine: net1  user  \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=86168820522623D98038E48820529755755BC847,MD5=158DB954503C803C0840DD424FB608F8,SHA256=8489DB35375D890314EB8F7CD9E0CBD3866475F4E252865F00F649B0A02FD757,IMPHASH=98A56655C7E54BCE7F55B3F01AB5B07E\r\nParentProcessGuid: {<maquina>-6b16-6b15-c80e-000000002000}\r\nParentProcessId: 12048\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 10,
+        "description": "SOC-LAB: net1.exe ejecutado directamente para enumerar cuentas locales (padre: C:\\\\Windows\\\\System32\\\\cmd.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "Local Account"
+          ],
+          "id": [
+            "T1087.001"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100971"
+      },
+      "timestamp": "2026-12-06T14:03:29.303+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "whoami.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\whoami.exe",
+            "parentCommandLine": "powershell  -NoProfile -Command \\\"whoami /priv\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+            "ruleName": "technique_id=T1033,technique_name=System Owner/User Discovery",
+            "commandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\whoami.exe\\\" /priv",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1033,technique_name=System Owner/User Discovery\r\nUtcTime: 2026-12-06 14:03:31.058\r\nProcessGuid: {<maquina>-6b33-6b15-e00e-000000002000}\r\nProcessId: 2828\r\nImage: C:\\Windows\\System32\\whoami.exe\r\nFileVersion: 10.0.26100.1882 (WinBuild.160101.0800)\r\nDescription: whoami - displays logged on user information\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: whoami.exe\r\nCommandLine: \"C:\\WINDOWS\\system32\\whoami.exe\" /priv\r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=C23488BA47972B04F795D34B35C8257EC4B7AC9D,MD5=956692DADC5B2CEB46E9219F7A5BEFFA,SHA256=23240EF9F8B0A9A324110B1C2331DE31DC1B0E08F5359CB707E51A939AF56CD3,IMPHASH=E4464BCD92DF7AC69CCD074CB9C0EFED\r\nParentProcessGuid: {<maquina>-6b32-6b15-df0e-000000002000}\r\nParentProcessId: 8892\r\nParentImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentCommandLine: powershell  -NoProfile -Command \"whoami /priv\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 7,
+        "description": "SOC-LAB: whoami ejecutado (línea: \\\"C:\\\\WINDOWS\\\\system32\\\\whoami.exe\\\" /priv, padre: C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "System Owner/User Discovery"
+          ],
+          "id": [
+            "T1033"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100972"
+      },
+      "timestamp": "2026-12-06T14:03:29.328+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "whoami.exe",
+            "image": "C:\\\\tmp\\\\w.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1033,technique_name=System Owner/User Discovery",
+            "commandLine": "C:\\\\tmp\\\\w.exe",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1033,technique_name=System Owner/User Discovery\r\nUtcTime: 2026-12-06 14:06:01.911\r\nProcessGuid: {<maquina>-6bc9-6b15-4b0f-000000002000}\r\nProcessId: 3828\r\nImage: C:\\tmp\\w.exe\r\nFileVersion: 10.0.26100.1882 (WinBuild.160101.0800)\r\nDescription: whoami - displays logged on user information\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: whoami.exe\r\nCommandLine: C:\\tmp\\w.exe   \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=C23488BA47972B04F795D34B35C8257EC4B7AC9D,MD5=956692DADC5B2CEB46E9219F7A5BEFFA,SHA256=23240EF9F8B0A9A324110B1C2331DE31DC1B0E08F5359CB707E51A939AF56CD3,IMPHASH=E4464BCD92DF7AC69CCD074CB9C0EFED\r\nParentProcessGuid: {<maquina>-6b16-6b15-c80e-000000002000}\r\nParentProcessId: 12048\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 7,
+        "description": "SOC-LAB: whoami ejecutado (línea: C:\\\\tmp\\\\w.exe, padre: C:\\\\Windows\\\\System32\\\\cmd.exe)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "System Owner/User Discovery"
+          ],
+          "id": [
+            "T1033"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100972"
+      },
+      "timestamp": "2026-12-06T14:06:00.679+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net.exe",
+            "image": "C:\\\\tmp\\\\n.exe",
+            "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+            "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "C:\\\\tmp\\\\n.exe  user",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:06:01.958\r\nProcessGuid: {<maquina>-6bc9-6b15-4c0f-000000002000}\r\nProcessId: 18964\r\nImage: C:\\tmp\\n.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net.exe\r\nCommandLine: C:\\tmp\\n.exe  user  \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=3B0F836C81F49026DDDE7D86E4C2F4D17ED6D71F,MD5=8A1E71312BD2AAE202652113049CDBD1,SHA256=BB3E638C8B5B6EF80847E364AEEF2796CAD25D3539CF9B41D3820FA48943E777,IMPHASH=EF46B86C2346DA0A991DE4B78AAF4E75\r\nParentProcessGuid: {<maquina>-6b16-6b15-c80e-000000002000}\r\nParentProcessId: 12048\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 8,
+        "description": "SOC-LAB: enumeración de cuentas o grupos locales con net.exe (padre: C:\\\\Windows\\\\System32\\\\cmd.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "Local Account"
+          ],
+          "id": [
+            "T1087.001"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100970"
+      },
+      "timestamp": "2026-12-06T14:06:00.681+0000"
+    },
+    {
+      "agent": {
+        "name": "LAPTOP",
+        "id": "001",
+        "labels": {
+          "criticidad": "media"
+        }
+      },
+      "data": {
+        "win": {
+          "eventdata": {
+            "originalFileName": "net1.exe",
+            "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+            "parentCommandLine": "C:\\\\tmp\\\\n.exe  user",
+            "parentImage": "C:\\\\tmp\\\\n.exe",
+            "ruleName": "technique_id=T1018,technique_name=Remote System Discovery",
+            "commandLine": "C:\\\\WINDOWS\\\\system32\\\\net1  user",
+            "user": "LAPTOP\\\\<usuario>"
+          },
+          "system": {
+            "eventID": "1",
+            "computer": "LAPTOP",
+            "message": "\"Process Create:\r\nRuleName: technique_id=T1018,technique_name=Remote System Discovery\r\nUtcTime: 2026-12-06 14:06:01.983\r\nProcessGuid: {<maquina>-6bc9-6b15-4d0f-000000002000}\r\nProcessId: 15840\r\nImage: C:\\Windows\\System32\\net1.exe\r\nFileVersion: 10.0.26100.7019 (WinBuild.160101.0800)\r\nDescription: Net Command\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: net1.exe\r\nCommandLine: C:\\WINDOWS\\system32\\net1  user  \r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-3bd9-6b15-c69b-2b0000000000}\r\nLogonId: 0x2B9BC6\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=86168820522623D98038E48820529755755BC847,MD5=158DB954503C803C0840DD424FB608F8,SHA256=8489DB35375D890314EB8F7CD9E0CBD3866475F4E252865F00F649B0A02FD757,IMPHASH=98A56655C7E54BCE7F55B3F01AB5B07E\r\nParentProcessGuid: {<maquina>-6bc9-6b15-4c0f-000000002000}\r\nParentProcessId: 18964\r\nParentImage: C:\\tmp\\n.exe\r\nParentCommandLine: C:\\tmp\\n.exe  user  \r\nParentUser: LAPTOP\\<usuario>\""
+          }
+        }
+      },
+      "rule": {
+        "level": 10,
+        "description": "SOC-LAB: net1.exe ejecutado directamente para enumerar cuentas locales (padre: C:\\\\tmp\\\\n.exe, usuario: LAPTOP\\\\<usuario>)",
+        "groups": [
+          "soc_lab",
+          "f6",
+          "windows",
+          "sysmon",
+          "discovery"
+        ],
+        "mitre": {
+          "technique": [
+            "Local Account"
+          ],
+          "id": [
+            "T1087.001"
+          ],
+          "tactic": [
+            "Discovery"
+          ]
+        },
+        "id": "100971"
+      },
+      "timestamp": "2026-12-06T14:06:00.681+0000"
+    }
+  ]
+}
