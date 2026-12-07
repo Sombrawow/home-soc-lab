@@ -35,7 +35,7 @@ flowchart LR
 
 ## Qué detecta
 
-10 reglas propias con evidencia de disparo en `evidence/`: 7 técnicas y 6 tácticas según la base MITRE de Wazuh. Cada regla documenta su técnica, la fuente de datos, los falsos positivos conocidos y la prueba de validación.
+10 reglas con evidencia de disparo en `evidence/`: 7 técnicas y 6 tácticas según la base MITRE de Wazuh; 8 técnicas y 8 tácticas si se cuenta T1078, que acompaña a T1110.001 en la 100940 y añade Initial Access y Privilege Escalation. Cada regla documenta su técnica, la fuente de datos, los falsos positivos conocidos y la prueba de validación.
 
 | Regla | Detección | ATT&CK | Nivel | Evidencia |
 |---|---|---|---|---|
@@ -48,7 +48,7 @@ flowchart LR
 | [100981](detections/wazuh/t1105_defender_bloqueo_certutil.xml) | Defender bloquea una descarga hecha con `certutil` | T1105 | 12 | [json](evidence/f6-t1105-defender-certutil.json) |
 
 - **Sin evidencia, no cuenta:** la [100980](detections/wazuh/t1105_certutil_descarga.xml) (descarga con `certutil` vista por Sysmon) está desplegada, pero no tiene evidencia porque Defender bloquea el proceso antes. Por eso no entra en el recuento.
-- **Concentración:** 7 de las 10 reglas se reparten en solo 2 técnicas.
+- **Concentración:** 5 de las 10 reglas se reparten en 2 técnicas (T1070.001 ×3, T1087.001 ×2).
 - **Sigma:** cada regla tiene su equivalente en [Sigma](detections/sigma/README.md), probado contra los eventos reales de `evidence/`, salvo la 100940, que es una correlación ([ADR-013](docs/adr/013-reglas-sigma-equivalentes.md)).
 - **Tuning:** [ADR-009](docs/adr/009-tuning-falsos-positivos-windows.md) recoge las excepciones a falsos positivos de Windows, con el antes y el después en [evidencia](evidence/f6-tuning-antes-despues.json).
 
