@@ -77,10 +77,11 @@ Cada elección entre alternativas queda registrada en un [ADR](docs/adr/) con su
 | [011](docs/adr/011-powershell-codificado-nivel-y-falso-positivo.md) | Nivel de la regla de PowerShell codificado y su falso positivo |
 | [012](docs/adr/012-canal-microsoft-defender.md) | Recoger el canal de Microsoft Defender en los agentes Windows |
 | [013](docs/adr/013-reglas-sigma-equivalentes.md) | Reglas Sigma equivalentes a las reglas Wazuh |
+| [014](docs/adr/014-sysmon-registro-pwsh.md) | Registrar PowerShell 7 (pwsh.exe) en Sysmon |
 
 ## Limitaciones
 
-- **Indexación con el portátil apagado:** si el portátil está apagado más de un día, las alertas de los días ya rotados no se indexan solas. Está comprobado con un apagado real; la recuperación se hace con el [playbook de reingesta](docs/playbooks/reingesta-hueco-indexacion.md) ([ADR-001](docs/adr/001-ubicacion-siem.md)).
+- **Indexación con el portátil apagado:** las alertas de los días que el manager ya ha rotado pueden quedarse sin indexar. Se ha observado de las dos formas: un apagado de varios días (25-29 nov) dejó esos días sin indexar, mientras que un hueco de unas 45 h (6-8 dic) se rellenó solo ([evidencia](evidence/f2-hueco-diciembre.md)). Por qué difieren está sin verificar. Tras cada hueco se comparan los recuentos por día y, si falta algo, se recupera con el [playbook de reingesta](docs/playbooks/reingesta-hueco-indexacion.md) ([ADR-001](docs/adr/001-ubicacion-siem.md)).
 - **El SIEM vive en el host que vigila:** si SRV-01 se compromete, el atacante puede manipular el manager.
 - **Android sin agente:** del móvil solo se ven sus consultas DNS en claro; el DNS cifrado queda fuera ([ADR-006](docs/adr/006-dns-y-suricata.md)).
 - **Sin port mirroring:** Suricata solo ve el tráfico que pasa por SRV-01.

@@ -1,7 +1,7 @@
 # ADR-001: Ubicación de los componentes del SIEM
 
 - **Estado:** aceptado
-- **Revisado:** 2026-11-22 (prueba de hueco movida de F1 a F2, decisión de Javier G.); 2026-11-30 (resultado de la prueba de hueco y reingesta manual)
+- **Revisado:** 2026-11-22 (prueba de hueco movida de F1 a F2, decisión de Javier G.); 2026-11-30 (resultado de la prueba de hueco y reingesta manual); 2026-12-08 (segundo hueco, que se rellenó solo)
 - **Fecha:** 2026-11-19
 - **Decide:** Javier G.
 
@@ -89,7 +89,7 @@ Esas alertas siguen en disco, comprimidas, en `/var/ossec/logs/alerts/` de SRV-0
 
 Datos parciales de F1 (2026-11-22): con la VM apagada 1 h 23 min dentro del mismo día, las alertas del tramo apagado aparecieron en el indexer en menos de 30 s después de que volviera (no contrastado con el recuento de `alerts.json` del manager). No dice nada del caso crítico, la rotación diaria de `alerts.json` con el indexer apagado. Al apagar el portátil, Hyper-V parece guardar el estado de la VM y restaurarlo (inferido de la continuidad del journal; sin verificar el valor de AutomaticStopAction), así que apagar el portátil no equivale a apagar el indexer.
 
-**Cuántos días aguanta la opción B sin perder indexación** (pregunta de F0): **menos de un día** (verificado el 2026-11-30, ver abajo). El límite lo marca la rotación diaria de `alerts.json`, no la capacidad de un búfer. En F0 no se pudo consultar la configuración del módulo Wazuh de Filebeat (404 en GitHub). El 2026-11-30 se leyó en SRV-01: el `manifest.yml` del módulo solo vigila `/var/ossec/logs/alerts/alerts.json`.
+**Cuántos días aguanta la opción B sin perder indexación** (pregunta de F0): **no hay un límite fijo comprobado.** El 2026-11-30, un apagado de varios días dejó sin indexar los días ya rotados. El 2026-12-08, un hueco de unas 45 h se indexó solo (ver "Segundo hueco", abajo). La hipótesis inicial era que el límite lo marca la rotación diaria de `alerts.json`, pero el segundo hueco no la confirma como regla general (sin verificar). En F0 no se pudo consultar la configuración del módulo Wazuh de Filebeat (404 en GitHub). El 2026-11-30 se leyó en SRV-01: el `manifest.yml` del módulo solo vigila `/var/ossec/logs/alerts/alerts.json`.
 
 Mitigaciones valoradas en F0:
 - reingerir los `.gz` pendientes: **adoptada de forma manual el 2026-11-30**, ver abajo;
@@ -100,8 +100,13 @@ Si la prueba de F2 muestra que los huecos son frecuentes o grandes, se revisará
 
 **Resultado de la prueba de hueco (2026-11-30; Javier G. la acepta como la prueba de F2).** No fue el apagado ordenado previsto. SIEM-VM cayó de golpe porque un script de LAPTOP paró Hyper-V, y estuvo apagada varios días (no se sabe desde cuándo exactamente). Volvió el 2026-11-30 a las 13:44 UTC.
 - Índices `wazuh-alerts-4.x-*`: la última alerta del 24 es de las 23:59:00 UTC y no hay índices del 25 al 29. El 30 se indexó completo desde las 00:00:28, en cuanto volvió el indexer.
-- Conclusión, verificada: **el margen es menor de un día.** Filebeat reenvía el `alerts.json` del día en curso, pero no los días que ya rotó el manager. La inferencia anterior se confirma.
+- Observación de este hueco: los días que el manager ya había rotado no se indexaron solos; el día en curso, sí. Se interpretó entonces como que Filebeat solo reenvía el `alerts.json` activo. El segundo hueco (abajo) no encaja con esa interpretación como regla general, así que el mecanismo queda **sin verificar**.
 - Los huecos ocurren en la práctica (el portátil se usa para otras cosas, como exámenes). Se mantiene la opción B, y como mitigación se adopta la **reingesta manual con el procedimiento oficial** (`recovery.py` y una ruta extra en el módulo Wazuh de Filebeat: https://documentation.wazuh.com/current/migration-guide/restoring/wazuh-central-components.html#restoring-old-logs), dentro de los 30 días de retención de [ADR-003](003-retencion-y-alerta-disco.md). El procedimiento va en un playbook.
+
+**Segundo hueco (2026-12-08): matiza la conclusión anterior.** El indexer estuvo sin indexar del 2026-12-06 a las 15:05 al 2026-12-08 a las 11:55 UTC (unas 45 h, cruzando dos rotaciones diarias, las de los días 6 y 7). Al volver, ese tramo se indexó solo, sin reingesta: el recuento del indexer por día UTC coincide exactamente con el archivo rotado del manager (06-dic: 1736 y 1736; 07-dic: 2654 y 2654; [evidencia](../../evidence/f2-hueco-diciembre.md)).
+- Por tanto, "menos de un día" no es un límite fijo: un hueco de unas 45 h se recuperó solo y uno de varios días (25-29 nov) no.
+- **Sin verificar:** por qué se comportaron distinto ni dónde está el límite. No está contrastado con la documentación de Filebeat, así que no se afirma ningún mecanismo.
+- La decisión no cambia. Tras cada hueco se comparan los recuentos por día (indexer frente a `ossec-alerts-DD.json.gz`) y, si falta algo, se aplica el playbook de reingesta.
 
 ## Consecuencias
 
