@@ -1,5 +1,5 @@
 {
-  "_comentario": "F6 · Regla 100940 (T1110.001 + T1078), autora Javier G. Desplegada en el manager a las 13:37 UTC del 2026-12-02. Prueba en SIEM-VM (agente 002) desde LAPTOP. Alertas copiadas del indexer; IPs de la LAN sustituidas por el rango de documentación RFC 5737 (LAPTOP = 192.0.2.32, SIEM-VM = 192.0.2.251). La huella de la clave pública SSH de LAPTOP se sustituye por SHA256:<redactado>.",
+  "_comentario": "F6 · Regla 100940 (T1110.001 + T1078), autor Javier G. Desplegada en el manager a las 13:37 UTC del 2026-12-02. Prueba en SIEM-VM (agente 002) desde LAPTOP. Alertas copiadas del indexer; IPs de la LAN sustituidas por el rango de documentación RFC 5737 (LAPTOP = 192.0.2.32, SIEM-VM = 192.0.2.251). La huella de la clave pública SSH de LAPTOP se sustituye por SHA256:<redactado>.",
   "prueba": {
     "control_negativo": "13:40:48 UTC: login SSH correcto con clave desde LAPTOP sin fuerza bruta previa → solo 5715 (nivel 3); 100940 no salta ✔",
     "fuerza_bruta": "13:40:59–13:41:01 UTC: 10 conexiones SSH desde LAPTOP con el usuario inexistente soc-bf-test (ssh -o BatchMode=yes soc-bf-test@SIEM-VM) → 9 alertas 5710 indexadas y 5712 (nivel 10) a la 8.ª ✔",

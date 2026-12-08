@@ -1,5 +1,5 @@
 {
-  "_comentario": "F6 · Regla 100930 (T1136.001, autora Javier G.). Prueba en SIEM-VM (agente 002) el 2026-12-02. Regla desplegada en el manager a las 13:04 UTC. Alertas: subconjunto de campos copiados del indexer (wazuh-alerts-*) sin alterar sus valores. Las cuentas se borraron con userdel tras la prueba.",
+  "_comentario": "F6 · Regla 100930 (T1136.001, autor Javier G.). Prueba en SIEM-VM (agente 002) el 2026-12-02. Regla desplegada en el manager a las 13:04 UTC. Alertas: subconjunto de campos copiados del indexer (wazuh-alerts-*) sin alterar sus valores. Las cuentas se borraron con userdel tras la prueba.",
   "prueba": {
     "atomic_red_team": "T1136.001 test 1 'Create a user account on a Linux system', GUID 40d8eabd-e394-46f6-8785-b9bfa1d011d2",
     "positivo": "useradd -M -N -r -s /bin/bash -c evil_account soc-test-bash  (13:06:52 UTC)",
