@@ -10,7 +10,7 @@ Cabía, pero demasiado justo para un host de producción. Medí la RAM y la CPU 
 
 ### 2. ¿Qué pierdes con ese modelo híbrido cuando el portátil está apagado?
 
-Pierdo la búsqueda y el panel, no la detección. El manager sigue aplicando reglas, notificando y ejecutando respuestas. El riesgo está en la indexación: según la documentación, el manager comprime `alerts.json` a diario y Filebeat cierra los archivos borrados. Así que lo que no se envió al indexer antes de esa rotación no se indexa solo, aunque sigue en disco en el manager. Lo declaré como limitación aceptada y lo voy a comprobar en F2 apagando el indexer más de 24 h ([ADR-001](adr/001-ubicacion-siem.md), sección Decisión).
+Pierdo la búsqueda y el panel, no la detección. El manager sigue aplicando reglas, notificando y ejecutando respuestas. El riesgo está en la indexación: según la documentación, el manager comprime `alerts.json` a diario y Filebeat cierra los archivos borrados. Así que lo que no se envió al indexer antes de esa rotación no se indexa solo, aunque sigue en disco en el manager. Lo declaré como limitación aceptada y lo voy a comprobar en F2 apagando el indexer más de 24 h ([ADR-001](adr/001-ubicacion-siem.md), sección Decisión). Las pruebas posteriores no lo confirmaron como regla general: un hueco de varios días no se indexó solo y otro de unas 45 h, sí (ver la pregunta sobre el hueco de indexación y [ADR-001](adr/001-ubicacion-siem.md), sección "Segundo hueco").
 
 ### 3. ¿Cómo dimensionaste los recursos? ¿Con qué datos?
 
