@@ -17,10 +17,11 @@
     https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1
     https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh?view=powershell-7.5
     Comprobado en la prueba (2026-12-04): PowerShell 5.1 acepta -enc y -e; NO acepta -enc:
-    (lo trata como nombre de comando). pwsh 7: Sysmon no registra su creación de proceso con
-    la configuración de ADR-004 (sysmon-modular incluye todos los powershell.exe, l. 2703,
-    pero pwsh.exe solo con Clear-EventLog, l. 2214): sin evento no hay alerta. El valor
-    pwsh.dll de originalFileName sigue sin verificar.
+    (lo trata como nombre de comando). pwsh 7: con la configuración original de ADR-004
+    Sysmon no registraba su creación de proceso (sysmon-modular incluye todos los
+    powershell.exe, l. 2703, pero pwsh.exe solo con Clear-EventLog, l. 2214). Corregido con
+    la configuración derivada de ADR-014 (2026-12-08); originalFileName pwsh.dll comprobado
+    en un evento real.
     Sintaxis: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
   Diseño:
     Padres: analysisd prueba las hijas de una regla, baja por la primera que coincide y las
@@ -73,7 +74,7 @@
     2. cmd /c powershell -enc <Base64>              → debe saltar la 100960 (vía 92032)
     3. powershell -e <Base64> y powershell /EncodedCommand "<Base64>" → 100960
     4. Copiar powershell.exe a %TEMP% y lanzarlo con -enc → 100960 (vía 92003)
-    5. pwsh -ec <Base64>                             → 100960 (confirma pwsh.dll)
+    5. pwsh -ec <Base64> (en la prueba de ADR-014 se usó -EncodedCommand) → 100960 (confirma pwsh.dll)
     6. –enc con guion largo y -enc:<Base64>          → anotar si PowerShell los acepta
     Controles negativos: powershell -ExecutionPolicy Bypass -Command "Write-Output soc-lab" y
     powershell -Command "'x' | Out-File b.txt -Encoding Unicode" → no debe saltar la 100960.
@@ -84,7 +85,11 @@
     -e con padre powershell → 92057 (esperado). /EncodedCommand "…" con padre powershell →
     100960 y NO la 92057 (su expresión exige "-": la 100960 cubre esa evasión). -enc: →
     100960 (intento que PowerShell rechaza). ps.exe renombrado → 100960 (image ps.exe,
-    originalFileName PowerShell.EXE). pwsh -ec → sin evento de Sysmon (limitación de arriba).
+    originalFileName PowerShell.EXE). pwsh -ec → sin evento de Sysmon (con la configuración
+    original de ADR-004; corregido después con ADR-014, ver abajo).
+  Resultado con ADR-014 (LAPTOP, 2026-12-08, Javier G. desde cmd; pwsh 7.7.0 portable, sin
+    instalar): pwsh.exe -EncodedCommand → 100960 (originalFileName pwsh.dll, padre cmd.exe);
+    copia renombrada upd.exe → 100960. Clave adr_014_pwsh de la evidencia.
   Evidencia: evidence/f6-t1059-powershell-codificado.json
 -->
 <group name="soc_lab,f6,windows,sysmon,powershell,">

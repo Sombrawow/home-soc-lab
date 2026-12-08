@@ -30,9 +30,9 @@
     analysisd baja por la primera hija que coincide: si una regla oficial para wevtutil.exe o
     powershell.exe coincidiera antes, estas no se evaluarían. Comprobado el 2026-12-04 con los
     comandos de la prueba: ninguna 92xxx se adelanta. Otras líneas de comandos podrían hacerlo.
-  Sin verificar: OriginalFileName de PowerShell 7 = pwsh.dll (comprobar en un Sysmon EventID 1
-    real de LAPTOP). Clear-EventLog es de Windows PowerShell 5.1; en pwsh 7 solo existe por
-    compatibilidad.
+  OriginalFileName de PowerShell 7 = pwsh.dll: comprobado en un Sysmon EventID 1 real de
+    LAPTOP (2026-12-08, ADR-014). Clear-EventLog es de Windows PowerShell 5.1; en pwsh 7 solo
+    existe por compatibilidad.
   Limitaciones: comando ofuscado (-EncodedCommand, concatenación de cadenas, Invoke-Expression)
     se salta la 100952; candidato a cubrirlo: PowerShell Script Block Logging (EventID 4104).
     No ve el borrado por API/.NET (EventLogSession.ClearLog, herramienta propia) ni el borrado

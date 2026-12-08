@@ -25,6 +25,7 @@
       - https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/configuration.html
       - https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
       - docs/adr/004-configuracion-sysmon.md
+      - docs/adr/014-sysmon-registro-pwsh.md (configuración derivada por defecto)
 
 .PARAMETER Manager
     IP o FQDN del manager de Wazuh.
@@ -66,7 +67,7 @@ param(
     [switch]$Sysmon,
     [switch]$Defender,
     [string]$SysmonConfig,
-    [string]$SysmonConfigSha256 = '64bec37ba849c5f2934a55d2a29e7ddfae46a30d56f7f2908d1f8a454898797e'
+    [string]$SysmonConfigSha256 = 'b4a0b84c8596d9f5b09b6d9f45c143947db5a5a2b4a5c495d02da39cc04755d4'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -74,7 +75,8 @@ $ErrorActionPreference = 'Stop'
 # así que la ruta por defecto de la configuración se calcula aquí.
 if (-not $SysmonConfig) {
     $dirScript = Split-Path -Parent $MyInvocation.MyCommand.Path
-    $SysmonConfig = Join-Path $dirScript '..\configs\windows\sysmon\sysmonconfig-15.21.xml'
+    # Derivado de ADR-014: el original de sysmon-modular más pwsh.exe (scripts/generar-sysmon-soc.py).
+    $SysmonConfig = Join-Path $dirScript '..\configs\windows\sysmon\sysmonconfig-15.21-soc.xml'
 }
 $InstallDir = Join-Path ${env:ProgramFiles(x86)} 'ossec-agent'
 $OssecConf  = Join-Path $InstallDir 'ossec.conf'

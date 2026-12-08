@@ -378,5 +378,314 @@
       },
       "timestamp": "2026-12-04T12:51:40.100+0000"
     }
-  ]
+  ],
+  "adr_014_pwsh": {
+    "_comentario": "ADR-014 · Validación de la configuración derivada de Sysmon (sysmonconfig-15.21-soc.xml, sha256 b4a0b84c…55d4), aplicada en LAPTOP por Javier G. el 2026-12-08. LAPTOP no tiene PowerShell 7 instalado: se usó el ZIP portable oficial PowerShell-7.7.0-win-x64.zip (sha256 7c74e03b…a05f, comprobado por Javier G.) en C:\\Users\\Public\\pwsh-prueba, el escenario de un atacante que trae su propio pwsh. Pruebas desde cmd sin administrador. Alertas: el mismo subconjunto de campos y el mismo saneamiento que arriba.",
+    "prueba": {
+      "ruta": "C:\\Users\\Public\\pwsh-prueba\\x\\pwsh.exe -NoProfile -EncodedCommand <Base64 de 'Write-Output soc-lab-pwsh'> (12:03:33 UTC; salida no pegada, el proceso consta en Sysmon)",
+      "renombrado": "copy pwsh.exe upd.exe; upd.exe -NoProfile -EncodedCommand <mismo Base64> (12:03:40 UTC; salida 'soc-lab-pwsh')"
+    },
+    "resultado": {
+      "ruta": "Sysmon EID 1 registrado (entrada Image pwsh.exe) -> 100960 nivel 8, T1059.001, originalFileName pwsh.dll, padre cmd.exe",
+      "renombrado": "Sysmon EID 1 registrado (entrada OriginalFileName pwsh.dll) -> 100960 nivel 8 con image upd.exe",
+      "originalFileName": "pwsh.dll, confirmado por el evento real (en ADR-014 estaba sin verificar)",
+      "oficiales_adicionales": "92151 nivel 12 (EID 7, carga de System.Management.Automation.dll por un binario que no es powershell.exe) y 92213 nivel 15 (EID 11, __PSScriptPolicyTest_*.ps1 en Temp: archivo que PowerShell crea al arrancar; falso positivo conocido, pendiente de tuning antes de F7)"
+    },
+    "alertas": [
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001",
+          "labels": {
+            "criticidad": "media"
+          }
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "originalFileName": "pwsh.dll",
+              "image": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\pwsh.exe",
+              "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+              "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+              "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+              "commandLine": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\pwsh.exe  -NoProfile -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAC0AcAB3AHMAaAA=",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "1",
+              "computer": "LAPTOP",
+              "message": "\"Process Create:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-08 12:03:32.397\r\nProcessGuid: {<maquina>-f214-6b17-833a-000000002100}\r\nProcessId: 16396\r\nImage: C:\\Users\\Public\\pwsh-prueba\\x\\pwsh.exe\r\nFileVersion: 7.7.0.500\r\nDescription: PowerShell 7\r\nProduct: PowerShell\r\nCompany: Microsoft Corporation\r\nOriginalFileName: pwsh.dll\r\nCommandLine: C:\\Users\\Public\\pwsh-prueba\\x\\pwsh.exe  -NoProfile -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAC0AcAB3AHMAaAA=\r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-a7da-6b16-e2e7-7f0000000000}\r\nLogonId: 0x7FE7E2\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=36D165221A17B620DA462E8CD232992F42140E3B,MD5=98782B27E6EEA911E144FF3949101977,SHA256=F2833E07A5A7D59153FFC63DB83BD6B62F6C63FFD8B5B5099A2FEADF6B605336,IMPHASH=541212637C1AB0CA0652BD56C43A59E6\r\nParentProcessGuid: {<maquina>-f1d1-6b17-513a-000000002100}\r\nParentProcessId: 5592\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+            }
+          }
+        },
+        "rule": {
+          "firedtimes": 1,
+          "level": 8,
+          "description": "SOC-LAB: PowerShell con comando codificado en Base64 (padre: C:\\\\Windows\\\\System32\\\\cmd.exe, usuario: LAPTOP\\\\<usuario>)",
+          "groups": [
+            "soc_lab",
+            "f6",
+            "windows",
+            "sysmon",
+            "powershell"
+          ],
+          "mitre": {
+            "technique": [
+              "PowerShell"
+            ],
+            "id": [
+              "T1059.001"
+            ],
+            "tactic": [
+              "Execution"
+            ]
+          },
+          "id": "100960"
+        },
+        "timestamp": "2026-12-08T12:03:33.530+0000"
+      },
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001",
+          "labels": {
+            "criticidad": "media"
+          }
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "originalFileName": "System.Management.Automation.dll",
+              "image": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\pwsh.exe",
+              "imageLoaded": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\System.Management.Automation.dll",
+              "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "7",
+              "computer": "LAPTOP",
+              "message": "\"Image loaded:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-08 12:03:33.846\r\nProcessGuid: {<maquina>-f214-6b17-833a-000000002100}\r\nProcessId: 16396\r\nImage: C:\\Users\\Public\\pwsh-prueba\\x\\pwsh.exe\r\nImageLoaded: C:\\Users\\Public\\pwsh-prueba\\x\\System.Management.Automation.dll\r\nFileVersion: 7.7.0.500\r\nDescription: PowerShell 7\r\nProduct: PowerShell\r\nCompany: Microsoft Corporation\r\nOriginalFileName: System.Management.Automation.dll\r\nHashes: SHA1=7F24F485EAABD6A21E87B66B566C9F3A1099E47E,MD5=C74EA7D8D5E51E97CDD9D2E06C2880D2,SHA256=59DFF4693DDA77F09166BF2BF1DD982F8C6C826FA1E7379990CE985E9E8D2E4D,IMPHASH=00000000000000000000000000000000\r\nSigned: true\r\nSignature: Microsoft Corporation\r\nSignatureStatus: Valid\r\nUser: LAPTOP\\<usuario>\""
+            }
+          }
+        },
+        "rule": {
+          "firedtimes": 1,
+          "level": 12,
+          "description": "Binary loaded PowerShell automation library - Possible unmanaged Powershell execution by suspicious process",
+          "groups": [
+            "sysmon",
+            "sysmon_eid7_detections",
+            "windows"
+          ],
+          "mitre": {
+            "technique": [
+              "PowerShell"
+            ],
+            "id": [
+              "T1059.001"
+            ],
+            "tactic": [
+              "Execution"
+            ]
+          },
+          "id": "92151"
+        },
+        "timestamp": "2026-12-08T12:03:35.017+0000"
+      },
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001",
+          "labels": {
+            "criticidad": "media"
+          }
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "image": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\pwsh.exe",
+              "targetFilename": "C:\\\\Users\\\\<usuario>\\\\AppData\\\\Local\\\\Temp\\\\__PSScriptPolicyTest_zln1dz1n.vnd.ps1",
+              "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "11",
+              "computer": "LAPTOP",
+              "message": "\"File created:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-08 12:03:36.369\r\nProcessGuid: {<maquina>-f214-6b17-833a-000000002100}\r\nProcessId: 16396\r\nImage: C:\\Users\\Public\\pwsh-prueba\\x\\pwsh.exe\r\nTargetFilename: C:\\Users\\<usuario>\\AppData\\Local\\Temp\\__PSScriptPolicyTest_zln1dz1n.vnd.ps1\r\nCreationUtcTime: 2026-12-08 12:03:36.369\r\nUser: LAPTOP\\<usuario>\""
+            }
+          }
+        },
+        "rule": {
+          "firedtimes": 143,
+          "level": 15,
+          "description": "Executable file dropped in folder commonly used by malware",
+          "groups": [
+            "sysmon",
+            "sysmon_eid11_detections",
+            "windows"
+          ],
+          "mitre": {
+            "technique": [
+              "Ingress Tool Transfer"
+            ],
+            "id": [
+              "T1105"
+            ],
+            "tactic": [
+              "Command and Control"
+            ]
+          },
+          "id": "92213"
+        },
+        "timestamp": "2026-12-08T12:03:37.101+0000"
+      },
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001",
+          "labels": {
+            "criticidad": "media"
+          }
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "originalFileName": "pwsh.dll",
+              "image": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\upd.exe",
+              "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+              "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+              "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+              "commandLine": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\upd.exe  -NoProfile -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAC0AcAB3AHMAaAA=",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "1",
+              "computer": "LAPTOP",
+              "message": "\"Process Create:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-08 12:03:40.280\r\nProcessGuid: {<maquina>-f21c-6b17-843a-000000002100}\r\nProcessId: 12436\r\nImage: C:\\Users\\Public\\pwsh-prueba\\x\\upd.exe\r\nFileVersion: 7.7.0.500\r\nDescription: PowerShell 7\r\nProduct: PowerShell\r\nCompany: Microsoft Corporation\r\nOriginalFileName: pwsh.dll\r\nCommandLine: C:\\Users\\Public\\pwsh-prueba\\x\\upd.exe  -NoProfile -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAG8AYwAtAGwAYQBiAC0AcAB3AHMAaAA=\r\nCurrentDirectory: C:\\Users\\<usuario>\\\r\nUser: LAPTOP\\<usuario>\r\nLogonGuid: {<maquina>-a7da-6b16-e2e7-7f0000000000}\r\nLogonId: 0x7FE7E2\r\nTerminalSessionId: 1\r\nIntegrityLevel: Medium\r\nHashes: SHA1=36D165221A17B620DA462E8CD232992F42140E3B,MD5=98782B27E6EEA911E144FF3949101977,SHA256=F2833E07A5A7D59153FFC63DB83BD6B62F6C63FFD8B5B5099A2FEADF6B605336,IMPHASH=541212637C1AB0CA0652BD56C43A59E6\r\nParentProcessGuid: {<maquina>-f1d1-6b17-513a-000000002100}\r\nParentProcessId: 5592\r\nParentImage: C:\\Windows\\System32\\cmd.exe\r\nParentCommandLine: \"C:\\WINDOWS\\system32\\cmd.exe\" \r\nParentUser: LAPTOP\\<usuario>\""
+            }
+          }
+        },
+        "rule": {
+          "firedtimes": 2,
+          "level": 8,
+          "description": "SOC-LAB: PowerShell con comando codificado en Base64 (padre: C:\\\\Windows\\\\System32\\\\cmd.exe, usuario: LAPTOP\\\\<usuario>)",
+          "groups": [
+            "soc_lab",
+            "f6",
+            "windows",
+            "sysmon",
+            "powershell"
+          ],
+          "mitre": {
+            "technique": [
+              "PowerShell"
+            ],
+            "id": [
+              "T1059.001"
+            ],
+            "tactic": [
+              "Execution"
+            ]
+          },
+          "id": "100960"
+        },
+        "timestamp": "2026-12-08T12:03:40.555+0000"
+      },
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001",
+          "labels": {
+            "criticidad": "media"
+          }
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "originalFileName": "System.Management.Automation.dll",
+              "image": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\upd.exe",
+              "imageLoaded": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\System.Management.Automation.dll",
+              "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "7",
+              "computer": "LAPTOP",
+              "message": "\"Image loaded:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-08 12:03:40.342\r\nProcessGuid: {<maquina>-f21c-6b17-843a-000000002100}\r\nProcessId: 12436\r\nImage: C:\\Users\\Public\\pwsh-prueba\\x\\upd.exe\r\nImageLoaded: C:\\Users\\Public\\pwsh-prueba\\x\\System.Management.Automation.dll\r\nFileVersion: 7.7.0.500\r\nDescription: PowerShell 7\r\nProduct: PowerShell\r\nCompany: Microsoft Corporation\r\nOriginalFileName: System.Management.Automation.dll\r\nHashes: SHA1=7F24F485EAABD6A21E87B66B566C9F3A1099E47E,MD5=C74EA7D8D5E51E97CDD9D2E06C2880D2,SHA256=59DFF4693DDA77F09166BF2BF1DD982F8C6C826FA1E7379990CE985E9E8D2E4D,IMPHASH=00000000000000000000000000000000\r\nSigned: true\r\nSignature: Microsoft Corporation\r\nSignatureStatus: Valid\r\nUser: LAPTOP\\<usuario>\""
+            }
+          }
+        },
+        "rule": {
+          "firedtimes": 2,
+          "level": 12,
+          "description": "Binary loaded PowerShell automation library - Possible unmanaged Powershell execution by suspicious process",
+          "groups": [
+            "sysmon",
+            "sysmon_eid7_detections",
+            "windows"
+          ],
+          "mitre": {
+            "technique": [
+              "PowerShell"
+            ],
+            "id": [
+              "T1059.001"
+            ],
+            "tactic": [
+              "Execution"
+            ]
+          },
+          "id": "92151"
+        },
+        "timestamp": "2026-12-08T12:03:40.577+0000"
+      },
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001",
+          "labels": {
+            "criticidad": "media"
+          }
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "image": "C:\\\\Users\\\\Public\\\\pwsh-prueba\\\\x\\\\upd.exe",
+              "targetFilename": "C:\\\\Users\\\\<usuario>\\\\AppData\\\\Local\\\\Temp\\\\__PSScriptPolicyTest_bqb3gv1y.d0z.ps1",
+              "ruleName": "technique_id=T1059.001,technique_name=PowerShell",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "11",
+              "computer": "LAPTOP",
+              "message": "\"File created:\r\nRuleName: technique_id=T1059.001,technique_name=PowerShell\r\nUtcTime: 2026-12-08 12:03:40.399\r\nProcessGuid: {<maquina>-f21c-6b17-843a-000000002100}\r\nProcessId: 12436\r\nImage: C:\\Users\\Public\\pwsh-prueba\\x\\upd.exe\r\nTargetFilename: C:\\Users\\<usuario>\\AppData\\Local\\Temp\\__PSScriptPolicyTest_bqb3gv1y.d0z.ps1\r\nCreationUtcTime: 2026-12-08 12:03:40.399\r\nUser: LAPTOP\\<usuario>\""
+            }
+          }
+        },
+        "rule": {
+          "firedtimes": 144,
+          "level": 15,
+          "description": "Executable file dropped in folder commonly used by malware",
+          "groups": [
+            "sysmon",
+            "sysmon_eid11_detections",
+            "windows"
+          ],
+          "mitre": {
+            "technique": [
+              "Ingress Tool Transfer"
+            ],
+            "id": [
+              "T1105"
+            ],
+            "tactic": [
+              "Command and Control"
+            ]
+          },
+          "id": "92213"
+        },
+        "timestamp": "2026-12-08T12:03:40.640+0000"
+      }
+    ]
+  }
 }

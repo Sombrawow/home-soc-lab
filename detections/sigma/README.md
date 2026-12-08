@@ -11,7 +11,7 @@ Equivalentes en [Sigma](https://github.com/SigmaHQ/sigma-specification) de las r
 | 100952 | [proc_creation_win_powershell_clear_eventlog.yml](windows/proc_creation_win_powershell_clear_eventlog.yml) | T1685.005 | `contains` en lugar de `\b` |
 | 100960 | [proc_creation_win_powershell_encoded_command.yml](windows/proc_creation_win_powershell_encoded_command.yml) | T1059.001 | También salta con padre PowerShell (en Wazuh se lo queda la 92057) |
 | 100970 | [proc_creation_win_net_local_account_discovery.yml](windows/proc_creation_win_net_local_account_discovery.yml) | T1087.001 | — |
-| 100971 | [proc_creation_win_net1_direct_account_discovery.yml](windows/proc_creation_win_net1_direct_account_discovery.yml) | T1087.001 | — (las dos heredan el punto ciego de la exclusión de padre sin anclar) |
+| 100971 | [proc_creation_win_net1_direct_account_discovery.yml](windows/proc_creation_win_net1_direct_account_discovery.yml) | T1087.001 | Exclusión de padre anclada a `System32\net.exe` y `SysWOW64\net.exe`, como la v2 de Wazuh (2026-12-08) |
 | 100972 | [proc_creation_win_whoami_execution.yml](windows/proc_creation_win_whoami_execution.yml) | T1033 | — |
 | 100980 | [proc_creation_win_certutil_download.yml](windows/proc_creation_win_certutil_download.yml) | T1105 | Sin evidencia de disparo, como la regla Wazuh. También cubre .exe/.dll (en Wazuh, 92075) |
 | 100981 | [win_defender_threat_certutil_download.yml](windows/win_defender_threat_certutil_download.yml) | T1105 | — |

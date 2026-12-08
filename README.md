@@ -85,7 +85,6 @@ Cada elección entre alternativas queda registrada en un [ADR](docs/adr/) con su
 - **Android sin agente:** del móvil solo se ven sus consultas DNS en claro; el DNS cifrado queda fuera ([ADR-006](docs/adr/006-dns-y-suricata.md)).
 - **Sin port mirroring:** Suricata solo ve el tráfico que pasa por SRV-01.
 - **No es un EDR:** Sysmon con Wazuh y las alertas de Defender dan telemetría y detección en el endpoint, pero no las capacidades de contención de un EDR comercial.
-- **Puntos ciegos declarados:** `pwsh.exe` no queda registrado por la configuración de Sysmon; la exclusión de padre de la 100971 no está anclada a la ruta completa. Los dos figuran en la cabecera de su regla.
 
 ## Cómo se construyó
 

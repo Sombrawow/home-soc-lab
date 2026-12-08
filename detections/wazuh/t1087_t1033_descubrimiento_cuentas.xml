@@ -38,11 +38,19 @@
     - 100971 cubre net1.exe invocado directamente (no como hijo de net.exe): evita la
       detección centrada en net.exe y no se ve en uso normal. net.exe siempre lanza net1.exe;
       ese hijo no alerta para no duplicar la 100970.
-      PUNTO CIEGO de la 100971 (señalado por el verificador el 2026-12-06): la exclusión del padre
-      (?i)\\+net\.exe$ no está anclada. Un cmd.exe copiado como C:\Users\Public\net.exe que lance
-      "net1 user" no dispara la 100970 (su OriginalFileName es Cmd.Exe) ni la 100971 (padre que
-      termina en \net.exe): solo la oficial 92031, nivel 3. Corrección posible, pendiente de
-      Javier G.: anclar a (?i)^C:\\+Windows\\+(System32|SysWOW64)\\+net\.exe$ (redespliegue).
+      100971 v1 (2026-12-06): la exclusión del padre era (?i)\\+net\.exe$, sin anclar (señalado
+      por el verificador el 2026-12-06). Un cmd.exe copiado como C:\Users\Public\net.exe que lanzara
+      "net1 user" no disparaba la 100970 (su OriginalFileName es Cmd.Exe) ni la 100971 (padre que
+      termina en \net.exe): solo la oficial 92031, nivel 3.
+      100971 v2 (decisión de Javier G. del 2026-12-08: "se corrige"): exclusión anclada a
+      (?i)^C:\\+Windows\\+(?:System32|SysWOW64)\\+net\.exe$, carpetas que solo escribe
+      TrustedInstaller. Riesgo residual: con Windows en otra unidad (el laboratorio usa C:) habría
+      falsos positivos, no un punto ciego; y quien ya escribe en System32 controla el equipo.
+      Simulación: casos "evasion: net.exe falso" de scripts/pruebas/simular-arbol-sysmon.py.
+      Desplegada a las 13:21 UTC del 2026-12-08. Validación (Javier G., LAPTOP, cmd sin
+      administrador): C:\Users\Public\net.exe (cmd.exe copiado) /c net1 user → 100971 nivel 10;
+      control net user → 100970, y su net1 hijo (padre System32\net.exe) → 92031, sin 100971.
+      Evidencia: clave version_2_100971.
 
   Falsos positivos conocidos:
     - El agente de Wazuh en Windows ejecuta "net user" (padre wazuh-agent.exe) unas 4 veces al
@@ -60,8 +68,8 @@
       Línea base: en el registro local de Sysmon de LAPTOP (unas 27 h, 2026-12-05 10:22 a
       2026-12-06 13:52 UTC) no hay ningún whoami ni net/net1 fuera del agente.
   Limitaciones: Get-LocalUser / Get-LocalGroupMember (cmdlets, sin proceso nuevo) no se ven
-    sin el canal PowerShell/Operational, que LAPTOP no envía. pwsh 7 no se registra (ADR-004,
-    ver 100960). WMI (wmic useraccount) y "query user" (quser) no están cubiertos.
+    sin el canal PowerShell/Operational, que LAPTOP no envía. pwsh 7 se registra desde ADR-014
+    (2026-12-08). WMI (wmic useraccount) y "query user" (quser) no están cubiertos.
   Nivel: 8, 10 y 7 → riesgo Media (ADR-007): entran en la cola de F7 sin notificar en F8.
 
   Validación (2026-12-06, LAPTOP, Javier G. desde cmd sin administrador; desplegadas a las 14:00 UTC):
@@ -97,7 +105,7 @@
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^net1\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\s"?(?:user|localgroup)"?(?:\s|$)</field>
     <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)\s/(?:add|del|delete|domain)\b</field>
-    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)\\+net\.exe$</field>
+    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)^C:\\+Windows\\+(?:System32|SysWOW64)\\+net\.exe$</field>
     <description>SOC-LAB: net1.exe ejecutado directamente para enumerar cuentas locales (padre: $(win.eventdata.parentImage), usuario: $(win.eventdata.user))</description>
     <mitre>
       <id>T1087.001</id>

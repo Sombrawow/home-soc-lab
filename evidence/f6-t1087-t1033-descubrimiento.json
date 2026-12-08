@@ -1010,5 +1010,145 @@
         "timestamp": "2026-12-06T14:53:55.025+0000"
       }
     ]
+  },
+  "version_2_100971": {
+    "_comentario": "100971 v2: exclusión de padre anclada al net.exe real, (?i)^C:\\\\+Windows\\\\+(?:System32|SysWOW64)\\\\+net\\.exe$ (la v1 solo comparaba el nombre del archivo). Decisión de Javier G. (\"se corrige\", 2026-12-08), aprobada a las 13:17 UTC y desplegada en el manager a las 13:21 UTC del 2026-12-08. Prueba de Javier G. en LAPTOP (agente 001), cmd sin administrador. Alertas copiadas del indexer (reglas 100970, 100971 y 92031 del agente 001 desde las 13:22 UTC), con el equipo y el usuario saneados.",
+    "prueba": "copy C:\\Windows\\System32\\cmd.exe C:\\Users\\Public\\net.exe; C:\\Users\\Public\\net.exe /c net1 user (13:26:57 UTC); control: net user (13:27:01 UTC); después se borra C:\\Users\\Public\\net.exe",
+    "resultado": "100971 nivel 10, T1087.001, con net1.exe hijo del net.exe falso de C:\\Users\\Public (con la v1 no habría alertado). Control: net user → 100970 nivel 8; su net1.exe hijo, con padre C:\\Windows\\System32\\net.exe, se queda en la oficial 92031 y no da la 100971.",
+    "alertas": [
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001"
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "originalFileName": "net1.exe",
+              "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+              "parentCommandLine": "C:\\\\Users\\\\Public\\\\net.exe  /c net1 user",
+              "parentImage": "C:\\\\Users\\\\Public\\\\net.exe",
+              "commandLine": "net1  user",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "1"
+            }
+          }
+        },
+        "rule": {
+          "level": 10,
+          "description": "SOC-LAB: net1.exe ejecutado directamente para enumerar cuentas locales (padre: C:\\\\Users\\\\Public\\\\net.exe, usuario: LAPTOP\\\\<usuario>)",
+          "groups": [
+            "soc_lab",
+            "f6",
+            "windows",
+            "sysmon",
+            "discovery"
+          ],
+          "mitre": {
+            "technique": [
+              "Local Account"
+            ],
+            "id": [
+              "T1087.001"
+            ],
+            "tactic": [
+              "Discovery"
+            ]
+          },
+          "id": "100971"
+        },
+        "timestamp": "2026-12-08T13:26:57.574+0000"
+      },
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001"
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "originalFileName": "net.exe",
+              "image": "C:\\\\Windows\\\\System32\\\\net.exe",
+              "parentCommandLine": "\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\"",
+              "parentImage": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+              "commandLine": "net  user",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "1"
+            }
+          }
+        },
+        "rule": {
+          "level": 8,
+          "description": "SOC-LAB: enumeración de cuentas o grupos locales con net.exe (padre: C:\\\\Windows\\\\System32\\\\cmd.exe, usuario: LAPTOP\\\\<usuario>)",
+          "groups": [
+            "soc_lab",
+            "f6",
+            "windows",
+            "sysmon",
+            "discovery"
+          ],
+          "mitre": {
+            "technique": [
+              "Local Account"
+            ],
+            "id": [
+              "T1087.001"
+            ],
+            "tactic": [
+              "Discovery"
+            ]
+          },
+          "id": "100970"
+        },
+        "timestamp": "2026-12-08T13:27:01.343+0000"
+      },
+      {
+        "agent": {
+          "name": "LAPTOP",
+          "id": "001"
+        },
+        "data": {
+          "win": {
+            "eventdata": {
+              "originalFileName": "net1.exe",
+              "image": "C:\\\\Windows\\\\System32\\\\net1.exe",
+              "parentCommandLine": "net  user",
+              "parentImage": "C:\\\\Windows\\\\System32\\\\net.exe",
+              "commandLine": "C:\\\\WINDOWS\\\\system32\\\\net1  user",
+              "user": "LAPTOP\\\\<usuario>"
+            },
+            "system": {
+              "eventID": "1"
+            }
+          }
+        },
+        "rule": {
+          "level": 3,
+          "description": "Discovery activity executed",
+          "groups": [
+            "sysmon",
+            "sysmon_eid1_detections",
+            "windows"
+          ],
+          "mitre": {
+            "technique": [
+              "Account Discovery"
+            ],
+            "id": [
+              "T1087"
+            ],
+            "tactic": [
+              "Discovery"
+            ]
+          },
+          "id": "92031"
+        },
+        "timestamp": "2026-12-08T13:27:01.345+0000"
+      }
+    ]
   }
 }
