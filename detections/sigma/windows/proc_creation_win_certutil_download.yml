@@ -1,13 +1,13 @@
-title: certutil usado para descargar un archivo
+title: certutil used to download a file
 id: 415e9257-6539-4535-99ca-189dc7eff730
 status: experimental
 description: |
-    Equivalente Sigma de la regla Wazuh 100980 (detections/wazuh/t1105_certutil_descarga.xml).
-    SIN EVIDENCIA DE DISPARO, igual que la regla Wazuh: en LAPTOP, Microsoft Defender bloquea el
-    proceso antes de que exista (ver ADR-012 y la regla de Defender). Solo probada contra casos
-    sintéticos en scripts/pruebas/probar-sigma.py.
-    Diferencia: en Wazuh, las descargas de .exe/.dll se las queda la regla oficial 92075; Sigma
-    no tiene precedencia entre reglas y esta también las cubre.
+    Sigma equivalent of Wazuh rule 100980 (detections/wazuh/t1105_certutil_download.xml).
+    NO FIRING EVIDENCE, like the Wazuh rule: on LAPTOP, Microsoft Defender blocks the
+    process before it exists (see ADR-012 and the Defender rule). Only tested against
+    synthetic cases in scripts/tests/test-sigma.py.
+    Difference: in Wazuh, .exe/.dll downloads are taken by official rule 92075; Sigma
+    has no precedence between rules and this one also covers them.
 references:
     - https://attack.mitre.org/techniques/T1105/
     - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml
@@ -26,5 +26,5 @@ detection:
         CommandLine|re|i: '[ "][-/](urlcache|verifyctl)[^a-z0-9_].*(https?|ftp)://'
     condition: all of selection_*
 falsepositives:
-    - Administradores que descargan una CRL o un certificado con -urlcache.
+    - Administrators downloading a CRL or a certificate with -urlcache.
 level: medium

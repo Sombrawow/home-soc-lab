@@ -1,7 +1,7 @@
-# Archivos de terceros verificados por sha256: git no debe tocar sus finales de línea.
+# Third-party files verified by sha256: git must not touch their line endings.
 configs/windows/sysmon/*.xml -text
-# Scripts: LF para bash (un CRLF rompe la ejecución en Linux), CRLF para PowerShell 5.1.
+# Scripts: LF for bash (a CRLF breaks execution on Linux), CRLF for PowerShell 5.1.
 *.sh  text eol=lf
 *.ps1 text eol=crlf
-# Python: LF; el playbook de reingesta compara su sha256 en SRV-01.
+# Python: LF; the reingestion playbook compares its sha256 on SRV-01.
 *.py  text eol=lf

@@ -1,12 +1,12 @@
-title: whoami ejecutado
+title: whoami executed
 id: f5d4deee-0674-4cb5-b11b-8d694032e49a
 status: experimental
 description: |
-    Equivalente Sigma de la regla Wazuh 100972 (detections/wazuh/t1087_t1033_descubrimiento_cuentas.xml).
-    Cualquier ejecución de whoami.exe (por OriginalFileName, aunque se renombre). SigmaHQ tiene
-    reglas más estrechas (whoami /all, /priv, padres anómalos); esta es más amplia y por eso tiene
-    riesgo Media. Validación: scripts/pruebas/probar-sigma.py contra
-    evidence/f6-t1087-t1033-descubrimiento.json.
+    Sigma equivalent of Wazuh rule 100972 (detections/wazuh/t1087_t1033_account_discovery.xml).
+    Any execution of whoami.exe (by OriginalFileName, even if renamed). SigmaHQ has
+    narrower rules (whoami /all, /priv, anomalous parents); this one is broader and that is why it has
+    Medium risk. Validation: scripts/tests/test-sigma.py against
+    evidence/f6-t1087-t1033-discovery.json.
 references:
     - https://attack.mitre.org/techniques/T1033/
     - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml
@@ -23,5 +23,5 @@ detection:
         OriginalFileName: 'whoami.exe'
     condition: selection
 falsepositives:
-    - Usuarios o scripts de soporte que comprueban la identidad actual.
+    - Users or support scripts that check the current identity.
 level: medium

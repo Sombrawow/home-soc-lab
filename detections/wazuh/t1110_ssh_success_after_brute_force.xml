@@ -1,0 +1,35 @@
+<!--
+  F6 · Rule 1 · Author: Javier G. (review: Claude)
+  Successful SSH login from an IP that has just performed brute force.
+
+  MITRE ATT&CK: T1110.001 Brute Force: Password Guessing (Credential Access) and
+    T1078 Valid Accounts (the attacker is already in with a valid credential).
+  Data source: sshd log (auth.log / journald) from the Linux agent. Correlation of official
+    rules (ruleset 0095-sshd_rules.xml): current event 5715 (authentication success) and,
+    within the last hour, an alert in the authentication_failures group from the same IP
+    (5763: 8 failed passwords in 120 s; 5712: 8 nonexistent users in 120 s).
+    Syntax: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+  Level 14 (Critical): if true, there is already an intrusion with guessed credentials.
+  3600 s window: covers slow attacks without dragging in failures from previous days. An attacker
+    who waits more than 1 h between the brute force and the login does not trigger it (limitation).
+  Known false positives: a legitimate user who fails 8 or more times and then succeeds
+    (forgotten password, misconfigured script) from the same IP; several users behind
+    the same IP (NAT) where one brute-forces and another logs in.
+  Validation test (own command; only on SIEM-VM, never on SRV-01): from LAPTOP, 10
+    attempts with a nonexistent user (5712 must fire) and then a successful login with
+    password from the same IP (100940 must fire). Negative control: successful login without
+    previous failures from a clean IP.
+  Evidence: evidence/f6-t1110-ssh-success-after-brute-force.json
+-->
+<group name="soc_lab,f6,linux,sshd,">
+  <rule id="100940" level="14" timeframe="3600">
+    <if_sid>5715</if_sid>
+    <if_matched_group>authentication_failures</if_matched_group>
+    <same_srcip />
+    <description>SOC-LAB: successful SSH login from an IP with recent brute force ($(srcip), user $(dstuser))</description>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+</group>

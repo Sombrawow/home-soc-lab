@@ -1,24 +1,24 @@
 %YAML 1.1
 ---
-# Ajustes del laboratorio sobre el suricata.yaml de serie de Suricata 8.0.8 (ADR-006).
-# Se carga con --include, "as if [it] existed at the end of the main configuration file"
-# (https://docs.suricata.io/en/suricata-8.0.8/command-line-options.html). El archivo de serie no se
-# toca, así que el paquete se puede actualizar sin conflictos de conffile.
-# Comprobado con `suricata --dump-config` en SRV-01 (2026-11-22): el include SUSTITUYE la clave de
-# primer nivel entera, no la combina. af-packet queda solo con eno1 y wg0 (desaparece el eth0 de
-# serie, que es lo que se busca). Pero un `vars:` aquí borraba EXTERNAL_NET y el resto de grupos, y
-# las reglas ET fallaban ("Variable EXTERNAL_NET is not defined"). Por eso HOME_NET va con --set en
-# el drop-in de systemd, y aquí solo queda af-packet.
-# Direcciones de ejemplo (RFC 5737) en el repositorio; en SRV-01 van las reales.
+# Lab settings on top of Suricata 8.0.8's stock suricata.yaml (ADR-006).
+# Loaded with --include, "as if [it] existed at the end of the main configuration file"
+# (https://docs.suricata.io/en/suricata-8.0.8/command-line-options.html). The stock file is not
+# touched, so the package can be updated without conffile conflicts.
+# Checked with `suricata --dump-config` on SRV-01 (2026-11-22): the include REPLACES the whole
+# top-level key, it does not merge it. af-packet ends up with only eno1 and wg0 (the stock eth0
+# disappears, which is what is wanted). But a `vars:` here wiped EXTERNAL_NET and the other groups, and
+# the ET rules failed ("Variable EXTERNAL_NET is not defined"). That is why HOME_NET goes with --set in
+# the systemd drop-in, and only af-packet remains here.
+# Example addresses (RFC 5737) in the repository; the real ones are used on SRV-01.
 
 af-packet:
-  # Interfaz LAN de SRV-01. Sin port mirroring solo ve el tráfico de SRV-01 y el broadcast.
+  # SRV-01's LAN interface. Without port mirroring it only sees SRV-01's traffic and broadcast.
   - interface: eno1
     cluster-id: 98
     cluster-type: cluster_flow
     defrag: yes
-  # Túnel WireGuard, entero, incluidos los peers de amigos (ADR-006, punto 3: consentimiento confirmado
-  # por Javier G. el 2026-11-22). El filtro BPF que los excluía se quitó ese mismo día.
+  # WireGuard tunnel, all of it, including friends' peers (ADR-006, point 3: consent confirmed
+  # by Javier G. on 2026-11-22). The BPF filter that excluded them was removed that same day.
   - interface: wg0
     cluster-id: 97
     cluster-type: cluster_flow

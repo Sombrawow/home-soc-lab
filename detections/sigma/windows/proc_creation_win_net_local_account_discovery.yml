@@ -1,12 +1,12 @@
-title: Enumeración de cuentas o grupos locales con net.exe
+title: Local account or group enumeration with net.exe
 id: 5d89c8e6-7ce8-42a1-a2b3-b3651ae88e7a
 status: experimental
 description: |
-    Equivalente Sigma de la regla Wazuh 100970 (detections/wazuh/t1087_t1033_descubrimiento_cuentas.xml).
-    net.exe (por OriginalFileName) con user o localgroup, sin /add, /del, /delete ni /domain.
-    La exclusión del agente de Wazuh compara la ruta COMPLETA del padre, como la v2 de la regla
-    Wazuh (la v1 solo comparaba el final de la ruta). \b se sustituye por [^a-z0-9_] o fin de línea.
-    Validación: scripts/pruebas/probar-sigma.py contra evidence/f6-t1087-t1033-descubrimiento.json.
+    Sigma equivalent of Wazuh rule 100970 (detections/wazuh/t1087_t1033_account_discovery.xml).
+    net.exe (by OriginalFileName) with user or localgroup, without /add, /del, /delete or /domain.
+    The Wazuh agent exclusion compares the parent's FULL path, like v2 of the Wazuh
+    rule (v1 only compared the end of the path). \b is replaced by [^a-z0-9_] or end of line.
+    Validation: scripts/tests/test-sigma.py against evidence/f6-t1087-t1033-discovery.json.
 references:
     - https://attack.mitre.org/techniques/T1087/001/
     - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_net_groups_and_accounts_recon.yml
@@ -29,5 +29,5 @@ detection:
         ParentImage: 'C:\Program Files (x86)\ossec-agent\wazuh-agent.exe'
     condition: all of selection_* and not 1 of filter_main_*
 falsepositives:
-    - Administradores o scripts que revisan cuentas locales.
+    - Administrators or scripts that review local accounts.
 level: medium

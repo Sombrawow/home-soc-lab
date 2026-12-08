@@ -1,112 +1,113 @@
 # Home SOC Lab
 
-SOC casero construido como proyecto de portfolio para puestos de SOC Analyst L1. Integra software existente (Wazuh, Sysmon, Suricata, Microsoft Defender) sobre equipos reales de una red doméstica, con un servidor en producción 24/7. El trabajo propio está en la arquitectura, la configuración, las detecciones, la automatización y la documentación de cada decisión.
+A home SOC built as a portfolio project for SOC Analyst L1 roles. It integrates existing software (Wazuh, Sysmon, Suricata, Microsoft Defender) on real machines in a home network, including a server that runs production workloads 24/7. The original work is in the architecture, the configuration, the detections, the automation and the documentation of every decision.
 
-**Estado (2026-12-06):** F0, F1 y F3–F6 cerradas; F2 abierta a falta de un equipo (PC-02). Siguiente fase: F7, cola de alertas y casos.
+**Status (2026-12-06):** F0, F1 and F3–F6 closed; F2 open, pending one machine (PC-02). Next phase: F7, alert queue and case management.
 
-## Arquitectura
+## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph SRV01["SRV-01 · Ubuntu 24.04 · producción 24/7"]
+    subgraph SRV01["SRV-01 · Ubuntu 24.04 · production 24/7"]
         M[Wazuh manager 4.14.10]
-        S[Suricata 8.0.8<br/>LAN y wg0]
-        D[dnsmasq<br/>DNS de la LAN]
+        S[Suricata 8.0.8<br/>LAN and wg0]
+        D[dnsmasq<br/>LAN DNS]
         F[Filebeat]
         S --> M
         D --> M
         M --> F
     end
     subgraph LAPTOP["LAPTOP · Windows"]
-        A1[Agente Wazuh<br/>Sysmon · Security · System<br/>Application · Defender]
+        A1[Wazuh agent<br/>Sysmon · Security · System<br/>Application · Defender]
         subgraph VM["SIEM-VM · Hyper-V"]
             I[Wazuh indexer]
-            DB[Wazuh dashboard<br/>panel de riesgo]
+            DB[Wazuh dashboard<br/>risk dashboard]
         end
     end
-    AND[AND-01 · Android<br/>solo DNS]
+    AND[AND-01 · Android<br/>DNS only]
     A1 --> M
-    AND -. consultas DNS .-> D
+    AND -. DNS queries .-> D
     F --> I --> DB
 ```
 
-- **Diseño híbrido** ([ADR-001](docs/adr/001-ubicacion-siem.md)): el manager vive en SRV-01 y detecta las 24 horas; el indexer y el dashboard van en una VM del portátil. Mientras el portátil está apagado, la detección sigue, pero la búsqueda y el panel no.
-- **Producción primero:** todo cambio en SRV-01 sigue un procedimiento con aprobación previa, plan de reversión y comprobación del servicio antes, después y a las 24 horas. Los componentes del SIEM en SRV-01 llevan límites de CPU y memoria por debajo del servicio de producción.
+- **Hybrid design** ([ADR-001](docs/adr/001-siem-placement.md)): the manager runs on SRV-01 and detects around the clock; the indexer and the dashboard run in a VM on the laptop. While the laptop is off, detection continues, but search and the dashboard do not.
+- **Production first:** every change on SRV-01 follows a procedure with prior approval, a rollback plan and a service check before, after and 24 hours later. The SIEM components on SRV-01 have CPU and memory limits that rank them below the production service.
 
-## Qué detecta
+## What it detects
 
-10 reglas con evidencia de disparo en `evidence/`: 7 técnicas y 6 tácticas según la base MITRE de Wazuh; 8 técnicas y 8 tácticas si se cuenta T1078, que acompaña a T1110.001 en la 100940 y añade Initial Access y Privilege Escalation. Cada regla documenta su técnica, la fuente de datos, los falsos positivos conocidos y la prueba de validación.
+10 rules with firing evidence in `evidence/`: 7 techniques and 6 tactics according to Wazuh's MITRE database; 8 techniques and 8 tactics if T1078 is counted, which accompanies T1110.001 in rule 100940 and adds Initial Access and Privilege Escalation. Each rule documents its technique, data source, known false positives and validation test.
 
-| Regla | Detección | ATT&CK | Nivel | Evidencia |
+| Rule | Detection | ATT&CK | Level | Evidence |
 |---|---|---|---|---|
-| [100930](detections/wazuh/t1136_cuenta_local.xml) | Cuenta local creada con shell interactiva (Linux) | T1136.001 | 12 | [json](evidence/f6-t1136-cuenta-local.json) |
-| [100940](detections/wazuh/t1110_ssh_exito_tras_fuerza_bruta.xml) | Login SSH correcto desde una IP con fuerza bruta reciente (correlación) | T1110.001, T1078 | 14 | [json](evidence/f6-t1110-ssh-exito-tras-fuerza-bruta.json) |
-| [100950, 100952](detections/wazuh/t1685_borrado_registros.xml) | Registro de eventos vaciado con `wevtutil cl` o `Clear-EventLog`, incluido el ejecutable renombrado | T1070.001 (v19: T1685.005) | 12 | [json](evidence/f6-t1685-borrado-registros.json) |
-| [100951](detections/wazuh/t1685_registro_borrado_evento104.xml) | EventID 104: registro de eventos vaciado | T1070.001 (v19: T1685.005) | 12 | [json](evidence/f6-t1685-borrado-registros.json) |
-| [100960](detections/wazuh/t1059_powershell_codificado.xml) | PowerShell con `-EncodedCommand` y sus variantes | T1059.001 | 8 | [json](evidence/f6-t1059-powershell-codificado.json) |
-| [100970–100972](detections/wazuh/t1087_t1033_descubrimiento_cuentas.xml) | Enumeración de cuentas locales (`net`, `net1`) y `whoami` | T1087.001, T1033 | 7–10 | [json](evidence/f6-t1087-t1033-descubrimiento.json) |
-| [100981](detections/wazuh/t1105_defender_bloqueo_certutil.xml) | Defender bloquea una descarga hecha con `certutil` | T1105 | 12 | [json](evidence/f6-t1105-defender-certutil.json) |
+| [100930](detections/wazuh/t1136_local_account.xml) | Local account created with an interactive shell (Linux) | T1136.001 | 12 | [json](evidence/f6-t1136-local-account.json) |
+| [100940](detections/wazuh/t1110_ssh_success_after_brute_force.xml) | Successful SSH login from an IP with recent brute force (correlation) | T1110.001, T1078 | 14 | [json](evidence/f6-t1110-ssh-success-after-brute-force.json) |
+| [100950, 100952](detections/wazuh/t1685_log_clearing.xml) | Event log cleared with `wevtutil cl` or `Clear-EventLog`, including a renamed executable | T1070.001 (v19: T1685.005) | 12 | [json](evidence/f6-t1685-log-clearing.json) |
+| [100951](detections/wazuh/t1685_log_cleared_event104.xml) | EventID 104: event log cleared | T1070.001 (v19: T1685.005) | 12 | [json](evidence/f6-t1685-log-clearing.json) |
+| [100960](detections/wazuh/t1059_encoded_powershell.xml) | PowerShell with `-EncodedCommand` and its variants | T1059.001 | 8 | [json](evidence/f6-t1059-encoded-powershell.json) |
+| [100970–100972](detections/wazuh/t1087_t1033_account_discovery.xml) | Local account enumeration (`net`, `net1`) and `whoami` | T1087.001, T1033 | 7–10 | [json](evidence/f6-t1087-t1033-discovery.json) |
+| [100981](detections/wazuh/t1105_defender_certutil_block.xml) | Defender blocks a download made with `certutil` | T1105 | 12 | [json](evidence/f6-t1105-defender-certutil.json) |
 
-- **Sin evidencia, no cuenta:** la [100980](detections/wazuh/t1105_certutil_descarga.xml) (descarga con `certutil` vista por Sysmon) está desplegada, pero no tiene evidencia porque Defender bloquea el proceso antes. Por eso no entra en el recuento.
-- **Concentración:** 5 de las 10 reglas se reparten en 2 técnicas (T1070.001 ×3, T1087.001 ×2).
-- **Sigma:** cada regla tiene su equivalente en [Sigma](detections/sigma/README.md), probado contra los eventos reales de `evidence/`, salvo la 100940, que es una correlación ([ADR-013](docs/adr/013-reglas-sigma-equivalentes.md)).
-- **Tuning:** [ADR-009](docs/adr/009-tuning-falsos-positivos-windows.md) recoge las excepciones a falsos positivos de Windows, con el antes y el después en [evidencia](evidence/f6-tuning-antes-despues.json).
+- **No evidence, no count:** rule [100980](detections/wazuh/t1105_certutil_download.xml) (`certutil` download seen by Sysmon) is deployed but has no evidence, because Defender blocks the process first. That is why it is not counted.
+- **Concentration:** 5 of the 10 rules fall into 2 techniques (T1070.001 ×3, T1087.001 ×2).
+- **Sigma:** every rule has a [Sigma](detections/sigma/README.md) equivalent, tested against the real events in `evidence/`, except 100940, which is a correlation ([ADR-013](docs/adr/013-equivalent-sigma-rules.md)).
+- **Tuning:** [ADR-009](docs/adr/009-windows-false-positive-tuning.md) records the exceptions for Windows false positives, with the before and after in the [evidence](evidence/f6-tuning-before-after.json).
+- **Language of the evidence:** the project was documented in Spanish and translated into English on 2026-12-08. The alerts in `evidence/` are kept exactly as captured, so their rule descriptions are in Spanish, and the dashboard screenshot (`evidence/f5-risk-dashboard.png`) shows the Spanish labels of that time. The evidence JSON files, including their `_comentario` ("comment") annotations, are kept unchanged and cite the original Spanish file names: `006-dns-y-suricata.md` is now [`006-dns-and-suricata.md`](docs/adr/006-dns-and-suricata.md), `f5_reglas_prueba.xml` is now [`f5_test_rules.xml`](detections/wazuh/test/f5_test_rules.xml) and `t1087_t1033_descubrimiento_cuentas.xml` is now [`t1087_t1033_account_discovery.xml`](detections/wazuh/t1087_t1033_account_discovery.xml). Until the translated rules are redeployed on the manager and the dashboard is reimported, new alerts and the live dashboard also keep the Spanish descriptions and titles.
 
-## Panel de riesgo
+## Risk dashboard
 
-Dashboard propio dentro de Wazuh ([ADR-007](docs/adr/007-clasificacion-riesgo-panel.md), [ndjson](configs/dashboards/panel-riesgo.ndjson)). Clasifica el riesgo según el nivel de la regla (Baja 3–6, Media 7–10, Alta 11–13, Crítica 14–15) y lo cruza con la criticidad del activo, que va en una etiqueta del agente.
+A custom dashboard inside Wazuh ([ADR-007](docs/adr/007-risk-classification-dashboard.md), [ndjson](configs/dashboards/risk-dashboard.ndjson)). It classifies risk by rule level (Low 3–6, Medium 7–10, High 11–13, Critical 14–15) and crosses it with asset criticality, which is stored in an agent label.
 
-![Panel de riesgo](evidence/f5-panel-riesgo.png)
+![Risk dashboard](evidence/f5-risk-dashboard.png)
 
-## Decisiones
+## Decisions
 
-Cada elección entre alternativas queda registrada en un [ADR](docs/adr/) con su contexto, las opciones, la decisión y las consecuencias:
+Every choice between alternatives is recorded in an [ADR](docs/adr/) with its context, options, decision and consequences:
 
-| ADR | Tema |
+| ADR | Topic |
 |---|---|
-| [001](docs/adr/001-ubicacion-siem.md) | Ubicación de los componentes del SIEM |
-| [002](docs/adr/002-recursos-vm-portatil.md) | Recursos de la VM del SIEM en el portátil |
-| [003](docs/adr/003-retencion-y-alerta-disco.md) | Retención de datos y alerta de disco |
-| [004](docs/adr/004-configuracion-sysmon.md) | Configuración de Sysmon en los equipos Windows |
-| [005](docs/adr/005-agentes-y-enrolado.md) | Agentes y enrolado |
-| [006](docs/adr/006-dns-y-suricata.md) | Visibilidad de red, DNS de dnsmasq y Suricata en SRV-01 |
-| [007](docs/adr/007-clasificacion-riesgo-panel.md) | Clasificación por riesgo y criticidad del activo |
-| [008](docs/adr/008-sentinel-en-lugar-de-splunk.md) | Microsoft Sentinel en lugar de Splunk (F11) |
-| [009](docs/adr/009-tuning-falsos-positivos-windows.md) | Ajuste de falsos positivos en Windows |
-| [010](docs/adr/010-mitre-attack-v19-y-base-de-wazuh.md) | IDs de MITRE ATT&CK v19 frente a la base MITRE de Wazuh 4.14 |
-| [011](docs/adr/011-powershell-codificado-nivel-y-falso-positivo.md) | Nivel de la regla de PowerShell codificado y su falso positivo |
-| [012](docs/adr/012-canal-microsoft-defender.md) | Recoger el canal de Microsoft Defender en los agentes Windows |
-| [013](docs/adr/013-reglas-sigma-equivalentes.md) | Reglas Sigma equivalentes a las reglas Wazuh |
-| [014](docs/adr/014-sysmon-registro-pwsh.md) | Registrar PowerShell 7 (pwsh.exe) en Sysmon |
+| [001](docs/adr/001-siem-placement.md) | Placement of the SIEM components |
+| [002](docs/adr/002-laptop-vm-resources.md) | Resources of the SIEM VM on the laptop |
+| [003](docs/adr/003-retention-and-disk-alert.md) | Data retention and disk alert |
+| [004](docs/adr/004-sysmon-configuration.md) | Sysmon configuration on Windows machines |
+| [005](docs/adr/005-agents-and-enrollment.md) | Agents and enrollment |
+| [006](docs/adr/006-dns-and-suricata.md) | Network visibility, dnsmasq DNS and Suricata on SRV-01 |
+| [007](docs/adr/007-risk-classification-dashboard.md) | Classification by risk and asset criticality |
+| [008](docs/adr/008-sentinel-instead-of-splunk.md) | Microsoft Sentinel instead of Splunk (F11) |
+| [009](docs/adr/009-windows-false-positive-tuning.md) | Windows false-positive tuning |
+| [010](docs/adr/010-mitre-attack-v19-and-wazuh-base.md) | MITRE ATT&CK v19 IDs versus Wazuh 4.14's MITRE database |
+| [011](docs/adr/011-encoded-powershell-level-and-false-positive.md) | Level of the encoded PowerShell rule and its false positive |
+| [012](docs/adr/012-microsoft-defender-channel.md) | Collecting the Microsoft Defender channel on Windows agents |
+| [013](docs/adr/013-equivalent-sigma-rules.md) | Sigma rules equivalent to the Wazuh rules |
+| [014](docs/adr/014-sysmon-pwsh-logging.md) | Logging PowerShell 7 (pwsh.exe) in Sysmon |
 
-## Limitaciones
+## Limitations
 
-- **Indexación con el portátil apagado:** las alertas de los días que el manager ya ha rotado pueden quedarse sin indexar. Se ha observado de las dos formas: un apagado de varios días (25-29 nov) dejó esos días sin indexar, mientras que un hueco de unas 45 h (6-8 dic) se rellenó solo ([evidencia](evidence/f2-hueco-diciembre.md)). Por qué difieren está sin verificar. Tras cada hueco se comparan los recuentos por día y, si falta algo, se recupera con el [playbook de reingesta](docs/playbooks/reingesta-hueco-indexacion.md) ([ADR-001](docs/adr/001-ubicacion-siem.md)).
-- **El SIEM vive en el host que vigila:** si SRV-01 se compromete, el atacante puede manipular el manager.
-- **Android sin agente:** del móvil solo se ven sus consultas DNS en claro; el DNS cifrado queda fuera ([ADR-006](docs/adr/006-dns-y-suricata.md)).
-- **Sin port mirroring:** Suricata solo ve el tráfico que pasa por SRV-01.
-- **No es un EDR:** Sysmon con Wazuh y las alertas de Defender dan telemetría y detección en el endpoint, pero no las capacidades de contención de un EDR comercial.
+- **Indexing while the laptop is off:** alerts from days the manager has already rotated may stay unindexed. Both outcomes have been observed: a shutdown of several days (Nov 25–29) left those days unindexed, while a gap of about 45 h (Dec 6–8) filled itself ([evidence](evidence/f2-december-gap.md)). Why they differ is unverified. After each gap the per-day counts are compared and, if anything is missing, it is recovered with the [reingestion playbook](docs/playbooks/indexing-gap-reingestion.md) ([ADR-001](docs/adr/001-siem-placement.md)).
+- **The SIEM lives on the host it monitors:** if SRV-01 is compromised, the attacker can tamper with the manager.
+- **Android without an agent:** only the phone's cleartext DNS queries are visible; encrypted DNS is out of scope ([ADR-006](docs/adr/006-dns-and-suricata.md)).
+- **No port mirroring:** Suricata only sees traffic that passes through SRV-01.
+- **Not an EDR:** Sysmon with Wazuh and Defender's alerts provide endpoint telemetry and detection, but not the containment capabilities of a commercial EDR.
 
-## Cómo se construyó
+## How it was built
 
-El proyecto se hizo con Claude Code como asistente de implementación. Por eso los commits llevan el trailer `Co-Authored-By` de Claude. El reparto de trabajo fue este:
+The project was built with Claude Code as an implementation assistant. That is why the commits carry Claude's `Co-Authored-By` trailer. The work was split as follows:
 
-- **Javier G.:** decidió la arquitectura y cada ADR; escribió la lógica de las reglas 100930, 100940 y 100960; aprobó la clasificación por riesgo y por criticidad del activo; instaló agentes y ejecutó todos los cambios en el servidor de producción.
-- **Claude:** implementó la configuración y los scripts, redactó la documentación y escribió el resto de reglas a petición de Javier G.
-- **Controles sobre el trabajo de la IA:** un subagente verificador independiente revisa cada entrega contra su criterio de aceptación antes de cada commit; una regla solo cuenta si tiene evidencia real de disparo; gitleaks se pasa en cada commit; y todo cambio en producción requiere aprobación previa por escrito.
+- **Javier G.:** decided the architecture and every ADR; wrote the logic of rules 100930, 100940 and 100960; approved the classification by risk and asset criticality; installed agents and carried out every change on the production server.
+- **Claude:** implemented the configuration and scripts, wrote the documentation and wrote the remaining rules at Javier G.'s request.
+- **Controls on the AI's work:** an independent verifier subagent checks each deliverable against its acceptance criterion before every commit; a rule only counts if it has real firing evidence; gitleaks runs on every commit; and every production change requires prior written approval.
 
-## Estructura
+## Structure
 
 ```
-configs/      configuración saneada (SIEM-VM, SRV-01, Sysmon, dashboard)
-detections/   reglas Wazuh (XML) y Sigma
-docs/         ADR, playbooks y preguntas de entrevista
-evidence/     alertas saneadas que demuestran cada disparo
-scripts/      enrolado de agentes, despliegue de reglas, panel y pruebas
+configs/      sanitized configuration (SIEM-VM, SRV-01, Sysmon, dashboard)
+detections/   Wazuh (XML) and Sigma rules
+docs/         ADRs, playbooks and interview questions
+evidence/     sanitized alerts that prove each rule fired
+scripts/      agent enrollment, rule deployment, dashboard and tests
 ```
 
-## Próximas fases
+## Next phases
 
-F7, cola de alertas y casos con DFIR-IRIS · F8, respuesta y notificación · F9, threat intel · F10, Velociraptor (opcional) · F11, Microsoft Sentinel (opcional) · F12, informe de defensa.
+F7, alert queue and cases with DFIR-IRIS · F8, response and notification · F9, threat intel · F10, Velociraptor (optional) · F11, Microsoft Sentinel (optional) · F12, defense report.
 
-Autor: Javier G. · Contacto: jvrgs98@gmail.com
+Author: Javier G. · Contact: jvrgs98@gmail.com

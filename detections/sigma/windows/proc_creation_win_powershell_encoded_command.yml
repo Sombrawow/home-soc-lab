@@ -1,18 +1,18 @@
-title: PowerShell con comando codificado en Base64
+title: PowerShell with a Base64-encoded command
 id: 3a56441b-482b-4666-b062-783264cc4dd3
 status: experimental
 description: |
-    Equivalente Sigma de la regla Wazuh 100960 (detections/wazuh/t1059_powershell_codificado.xml,
-    autor Javier G.). Cualquier abreviatura de -EncodedCommand o -EncodedArguments (-e, -ec, -en,
-    -enc...), con - o /, seguida de al menos 8 caracteres Base64. Misma expresión que en Wazuh,
-    reescrita con el subconjunto de la especificación: (?:...) pasa a (...) y \s a [ ].
-    Diferencia: en Wazuh, con padre PowerShell la oficial 92057 (nivel 12) se queda el evento y la
-    100960 no se evalúa (ADR-011); Sigma no tiene precedencia entre reglas y esta también lo cubre.
-    Validación: scripts/pruebas/probar-sigma.py contra evidence/f6-t1059-powershell-codificado.json.
+    Sigma equivalent of Wazuh rule 100960 (detections/wazuh/t1059_encoded_powershell.xml,
+    author Javier G.). Any abbreviation of -EncodedCommand or -EncodedArguments (-e, -ec, -en,
+    -enc...), with - or /, followed by at least 8 Base64 characters. Same expression as in Wazuh,
+    rewritten with the specification's subset: (?:...) becomes (...) and \s becomes [ ].
+    Difference: in Wazuh, with a PowerShell parent, official rule 92057 (level 12) takes the event and
+    100960 is not evaluated (ADR-011); Sigma has no precedence between rules and this one also covers it.
+    Validation: scripts/tests/test-sigma.py against evidence/f6-t1059-encoded-powershell.json.
 references:
     - https://attack.mitre.org/techniques/T1059/001/
     - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_base64_encoded_cmd.yml
-author: Javier G. (lógica); Claude (traducción a Sigma)
+author: Javier G. (logic); Claude (Sigma translation)
 date: 2026-12-06
 tags:
     - attack.execution
@@ -29,5 +29,5 @@ detection:
         CommandLine|re|i: '([ ]|")[-/]e(c|n(c(o(d(e(d(c(o(m(m(a(n(d)?)?)?)?)?)?|a(r(g(u(m(e(n(t(s)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?([ ]+|:)"?[A-Za-z0-9+/=]{8,}'
     condition: all of selection_*
 falsepositives:
-    - Herramientas legítimas que lanzan PowerShell codificado (en este laboratorio, la herramienta de PowerShell de Claude Code; ver ADR-011). Sin exclusión, a propósito.
+    - Legitimate tools that launch encoded PowerShell (in this lab, Claude Code's PowerShell tool; see ADR-011). No exclusion, on purpose.
 level: medium

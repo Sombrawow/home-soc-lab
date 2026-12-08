@@ -1,0 +1,73 @@
+<!--
+  F6 · Rules 100950 and 100952 · Author: Claude (at Javier G.'s request; unscored exercise)
+  Clearing of Windows event logs from the command line: wevtutil cl / clear-log
+  (100950) and the Clear-EventLog cmdlet from PowerShell (100952). It complements 100951
+  (EventID 104), which sees the result of the clearing even if it is done another way.
+
+  MITRE ATT&CK: T1685.005 Disable or Modify Tools: Clear Windows Event Logs (tactic TA0112
+    Defense Impairment) in ATT&CK v19 (https://attack.mitre.org/techniques/T1685/005/).
+    <mitre> carries T1070.001, its previous ID, because Wazuh 4.14.10's MITRE database does not have
+    T1685.005 (ADR-010). Review when Wazuh updates its MITRE database.
+  Data source: Sysmon EventID 1 (process creation) on the Windows agent, channel
+    Microsoft-Windows-Sysmon/Operational; parent rule by group sysmon_event1.
+    Fields: win.eventdata.originalFileName (PE name in the version information) and
+    win.eventdata.commandLine.
+    Syntax: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+  Design: two rules because each case is a different pair (binary + argument) and the
+    <field> elements of one rule are combined with AND.
+    100950: originalFileName identifies wevtutil even if the executable is renamed; that is why the
+    subcommand is anchored after the first token of the command line, whatever it is called
+    (quoted or not), and not to the word "wevtutil". \b is not used either: the dash is not
+    a word character and \bcl\b would match channels like "Something-CL/Operational".
+    100952: originalFileName covers renamed powershell.exe and pwsh; Clear-EventLog is searched
+    for in any position.
+  Level 12 (High), the same as 100951: on a user machine, clearing a log is almost
+    never legitimate.
+  Known false positives: an administrator clearing a log by hand to debug;
+    maintenance scripts or "cleanup" tools that call wevtutil or
+    Clear-EventLog; images or resets that clear logs.
+  Ordering risk: both hang from sysmon_event1, like the official 92xxx rules.
+    analysisd goes down the first child that matches: if an official rule for wevtutil.exe or
+    powershell.exe matched first, these would not be evaluated. Checked on 2026-12-04 with the
+    test commands: no 92xxx rule gets there first. Other command lines might.
+  OriginalFileName of PowerShell 7 = pwsh.dll: checked on a real Sysmon EventID 1 from
+    LAPTOP (2026-12-08, ADR-014). Clear-EventLog belongs to Windows PowerShell 5.1; in pwsh 7 it only
+    exists for compatibility.
+  Limitations: an obfuscated command (-EncodedCommand, string concatenation, Invoke-Expression)
+    bypasses 100952; candidate to cover it: PowerShell Script Block Logging (EventID 4104).
+    It does not see clearing through the API/.NET (EventLogSession.ClearLog, a custom tool) or deletion
+    of .evtx files on disk: 100951 (EventID 104) partly covers that. If Sysmon is stopped or
+    uninstalled, there is no EventID 1.
+  Validation test: Atomic Red Team T1685.005 test 1 "Clear Logs" (formerly T1070.001;
+    GUID e6abb60e-26b8-41da-8aae-0c35174b0967), `wevtutil cl Application` in an administrator
+    console on LAPTOP (run by Javier G.): 100950 and 100951 must fire.
+    Renamed: copy wevtutil.exe to C:\tmp\y.exe and run `C:\tmp\y.exe cl Application`: 100950
+    must fire.
+    For 100952: `powershell -c "Clear-EventLog -LogName Application"`.
+    Negative control: `wevtutil gl Microsoft-Windows-Kernel-ClockSync/Operational` must not
+    trigger anything.
+  Evidence: evidence/f6-t1685-log-clearing.json
+-->
+<group name="soc_lab,f6,windows,sysmon,logs_cleared,">
+
+  <rule id="100950" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^wevtutil\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^(?:"[^"]+"|\S+)\s+(?:cl|clear-log)(?:\s|$)</field>
+    <description>SOC-LAB: event log cleared with wevtutil ($(win.eventdata.user): $(win.eventdata.commandLine))</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="100952" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(?:powershell\.exe|pwsh\.dll)$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bClear-EventLog\b</field>
+    <description>SOC-LAB: event log cleared with Clear-EventLog ($(win.eventdata.user): $(win.eventdata.commandLine))</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+
+</group>

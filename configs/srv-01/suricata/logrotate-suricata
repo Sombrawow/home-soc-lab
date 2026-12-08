@@ -1,9 +1,9 @@
-# /etc/logrotate.d/suricata. El paquete del PPA no trae este archivo (comprobado el 2026-11-22).
-# Basado en el ejemplo de https://docs.suricata.io/en/suricata-8.0.8/output/log-rotation.html:
-# logrotate renombra y Suricata, con SIGHUP, cierra y reabre sus logs.
-# A diferencia del ejemplo: rotación diaria, 7 días y compresión (disco de producción, ADR-003), y
-# `su root suricata`: /var/log/suricata es escribible por el grupo suricata y logrotate se niega a rotar
-# sin esa directiva (logrotate -d en SRV-01, 2026-11-22). Es el mismo patrón que /etc/logrotate.d/dnsmasq.
+# /etc/logrotate.d/suricata. The PPA package does not ship this file (checked on 2026-11-22).
+# Based on the example in https://docs.suricata.io/en/suricata-8.0.8/output/log-rotation.html:
+# logrotate renames and Suricata, on SIGHUP, closes and reopens its logs.
+# Unlike the example: daily rotation, 7 days and compression (production disk, ADR-003), and
+# `su root suricata`: /var/log/suricata is writable by the suricata group and logrotate refuses to rotate
+# without that directive (logrotate -d on SRV-01, 2026-11-22). It is the same pattern as /etc/logrotate.d/dnsmasq.
 /var/log/suricata/*.log /var/log/suricata/*.json
 {
     su root suricata

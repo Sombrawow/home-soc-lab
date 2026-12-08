@@ -1,14 +1,14 @@
-title: Registro de eventos de Windows vaciado (EventID 104)
+title: Windows event log cleared (EventID 104)
 id: 8c776789-e941-4d2a-a8cf-84276910f58f
 status: experimental
 description: |
-    Equivalente Sigma de la regla Wazuh 100951 (detections/wazuh/t1685_registro_borrado_evento104.xml).
-    El servicio de registro de eventos escribe el 104 en System al vaciar cualquier registro, sea
-    cual sea la herramienta. A diferencia de la regla de SigmaHQ de referencia, no excluye ningún
-    canal. Validación: scripts/pruebas/probar-sigma.py contra
-    evidence/f6-t1685-borrado-registros.json.
-    ATT&CK v20 (ADR-010): T1685.005 Clear Windows Event Logs, táctica Defense Impairment. La regla
-    Wazuh lleva T1070.001 en <mitre> porque la base de Wazuh 4.14.10 no tiene T1685.005.
+    Sigma equivalent of Wazuh rule 100951 (detections/wazuh/t1685_log_cleared_event104.xml).
+    The event log service writes 104 to System when any log is cleared, whatever
+    the tool. Unlike the reference SigmaHQ rule, it does not exclude any
+    channel. Validation: scripts/tests/test-sigma.py against
+    evidence/f6-t1685-log-clearing.json.
+    ATT&CK v20 (ADR-010): T1685.005 Clear Windows Event Logs, Defense Impairment tactic. The Wazuh
+    rule carries T1070.001 in <mitre> because Wazuh 4.14.10's database does not have T1685.005.
 references:
     - https://attack.mitre.org/techniques/T1685/005/
     - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml
@@ -26,5 +26,5 @@ detection:
         Provider_Name: 'Microsoft-Windows-Eventlog'
     condition: selection
 falsepositives:
-    - Vaciado legítimo de registros por un administrador.
+    - Legitimate log clearing by an administrator.
 level: high

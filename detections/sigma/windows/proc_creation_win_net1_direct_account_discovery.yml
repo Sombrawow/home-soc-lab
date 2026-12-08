@@ -1,14 +1,14 @@
-title: net1.exe ejecutado directamente para enumerar cuentas locales
+title: net1.exe run directly to enumerate local accounts
 id: 1dea95ed-179a-48f5-9a3e-95e9eca2d1aa
 status: experimental
 description: |
-    Equivalente Sigma de la regla Wazuh 100971 (detections/wazuh/t1087_t1033_descubrimiento_cuentas.xml).
-    net1.exe con user o localgroup cuyo padre NO es net.exe: invocarlo directamente evita las
-    detecciones centradas en net.exe. El net1.exe que lanza net.exe no alerta, para no duplicar la
-    regla de net.exe. La exclusión del padre exige la ruta completa del net.exe de Windows
-    (System32 o SysWOW64), como la v2 de la regla Wazuh: un net.exe falso (p. ej. cmd.exe copiado en
-    C:\Users\Public\net.exe) que lance net1 sí alerta. Validación: scripts/pruebas/probar-sigma.py
-    contra evidence/f6-t1087-t1033-descubrimiento.json.
+    Sigma equivalent of Wazuh rule 100971 (detections/wazuh/t1087_t1033_account_discovery.xml).
+    net1.exe with user or localgroup whose parent is NOT net.exe: invoking it directly evades
+    detections focused on net.exe. The net1.exe launched by net.exe does not alert, so as not to duplicate the
+    net.exe rule. The parent exclusion requires the full path of Windows' net.exe
+    (System32 or SysWOW64), like v2 of the Wazuh rule: a fake net.exe (e.g. cmd.exe copied to
+    C:\Users\Public\net.exe) that launches net1 does alert. Validation: scripts/tests/test-sigma.py
+    against evidence/f6-t1087-t1033-discovery.json.
 references:
     - https://attack.mitre.org/techniques/T1087/001/
 author: Claude
@@ -33,5 +33,5 @@ detection:
             - 'C:\Windows\SysWOW64\net.exe'
     condition: all of selection_* and not 1 of filter_main_*
 falsepositives:
-    - No se ha visto en uso normal.
+    - Not seen in normal use.
 level: medium

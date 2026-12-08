@@ -1,0 +1,11 @@
+# /etc/systemd/system/wazuh-retencion-logs.service (ADR-003)
+# Unit name and Description are kept as deployed (Spanish): "30-day retention of the Wazuh manager's rotated logs".
+[Unit]
+Description=Retención de 30 días de los logs rotados del Wazuh manager
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wazuh-retencion-logs.sh
+# Lowest priority: it never competes with the production service.
+Nice=19
+IOSchedulingClass=idle

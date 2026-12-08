@@ -1,0 +1,35 @@
+<!--
+  F6 · Rule 2 · Author: Javier G. (review: Claude)
+  Local account with an interactive shell created on Linux.
+
+  MITRE ATT&CK: T1136.001 Create Account: Local Account (Persistence tactic).
+  Data source: useradd log (auth.log / journald) from the Linux agent; parent rule 5902
+    from the official ruleset ("New user added to the system", useradd decoder).
+  Logic: 5902 fires on any new account (level 8). This child raises it to High (12)
+    only if the shell is NOT nologin or false. The harmless shells are excluded instead of
+    listing the dangerous ones: an unexpected shell (fish, dash, a custom binary) also alerts.
+    The exclusion is anchored to the final name in the path ("/nologin," or "/false,"), so that
+    paths such as /opt/false/bash or /tmp/falsebash do alert (evasion found by the verifier on
+    2026-12-02; anchoring written by Claude at Javier G.'s request).
+  Limitation: it does not cover changing the shell of an existing account (usermod -s / chsh).
+  Limitation: the exclusion only looks at the final name in the path, so a malicious shell named nologin or false in another path (e.g. -s /tmp/x/nologin) does not alert. This is accepted because creating that account leaves 5902 (level 8), which remains visible.
+  Known false positives: legitimate user creation by an administrator; packages that
+    create service accounts with an interactive shell (uncommon: they usually use nologin).
+  Validation test: Atomic Red Team T1136.001, test 1 "Create a user account on a Linux
+    system" (GUID 40d8eabd-e394-46f6-8785-b9bfa1d011d2):
+      useradd -M -N -r -s /bin/bash -c evil_account <user> ; cleanup: userdel <user>
+    Source: https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1136.001/T1136.001.yaml
+    Run only on SIEM-VM (never on SRV-01). Negative control: the same command with
+    -s /usr/sbin/nologin must produce only 5902.
+  Evidence: evidence/f6-t1136-local-account.json
+-->
+<group name="soc_lab,f6,linux,adduser,">
+  <rule id="100930" level="12">
+    <if_sid>5902</if_sid>
+    <match type="pcre2">shell=(?![^,\s]*/(?:nologin|false),)</match>
+    <description>SOC-LAB: local account with an interactive shell created: $(dstuser)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+</group>

@@ -1,0 +1,45 @@
+<!--
+  F5 · TEST rules for the risk dashboard (they are not detections).
+  They generate one alert in each risk category of the F5 classification:
+    Low 3–6 → 100901 (level 5)     Medium 7–10 → 100902 (level 8)
+    High 11–13 → 100903 (level 12) Critical 14–15 → 100904 (level 15)
+  Trigger (on a Linux agent that reads journald or syslog, e.g. SIEM-VM):
+    logger -t soc-f5-test "SOC-F5 riesgo=baja"     (media | alta | critica)
+  The match values are Spanish and are kept as deployed: riesgo = risk, baja = low,
+  media = medium, alta = high, critica = critical. "f5_prueba" means "f5_test".
+  Deploy on the manager as /var/ossec/etc/rules/f5_test_rules.xml. Until the redeployment with
+  deploy-rules-srv01.sh (retire option), the manager still has it under its original name, f5_reglas_prueba.xml.
+  Removal: delete the file and restart wazuh-manager.
+-->
+<group name="soc_lab,soc_test,f5_prueba,">
+
+  <rule id="100900" level="0">
+    <program_name>^soc-f5-test$</program_name>
+    <description>SOC-LAB F5: risk dashboard test event (base)</description>
+  </rule>
+
+  <rule id="100901" level="5">
+    <if_sid>100900</if_sid>
+    <match>riesgo=baja</match>
+    <description>SOC-LAB F5 test: Low risk (level 5)</description>
+  </rule>
+
+  <rule id="100902" level="8">
+    <if_sid>100900</if_sid>
+    <match>riesgo=media</match>
+    <description>SOC-LAB F5 test: Medium risk (level 8)</description>
+  </rule>
+
+  <rule id="100903" level="12">
+    <if_sid>100900</if_sid>
+    <match>riesgo=alta</match>
+    <description>SOC-LAB F5 test: High risk (level 12)</description>
+  </rule>
+
+  <rule id="100904" level="15">
+    <if_sid>100900</if_sid>
+    <match>riesgo=critica</match>
+    <description>SOC-LAB F5 test: Critical risk (level 15)</description>
+  </rule>
+
+</group>

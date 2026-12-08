@@ -1,9 +1,9 @@
-# Privados del proyecto
+# Private project files
 CLAUDE.md
 ESTADO.md
 .claude/settings.local.json
 
-# Secretos y credenciales
+# Secrets and credentials
 *.key
 *.pem
 *.p12
@@ -17,17 +17,17 @@ ESTADO.md
 **/*secret*
 **/*password*
 
-# Datos crudos sin sanear (solo se versiona evidence/ saneada)
+# Unsanitized raw data (only the sanitized evidence/ is versioned)
 raw/
 *.pcap
 *.pcapng
 *.evtx
 *.log
 
-# Sistema
+# System
 Thumbs.db
 .DS_Store
 __pycache__/
 
-# Imágenes de instalación (no se versionan)
+# Installation images (not versioned)
 *.iso

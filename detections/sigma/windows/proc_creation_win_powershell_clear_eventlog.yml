@@ -1,14 +1,14 @@
-title: Registro de eventos vaciado con Clear-EventLog
+title: Event log cleared with Clear-EventLog
 id: cc884494-af65-49b2-b96b-bebfe28274fa
 status: experimental
 description: |
-    Equivalente Sigma de la regla Wazuh 100952 (detections/wazuh/t1685_borrado_registros.xml).
-    PowerShell (Windows PowerShell o pwsh) con Clear-EventLog en la línea de comandos.
-    Diferencia: Wazuh exige límites de palabra (\b); Sigma usa contains, porque \b no está en el
-    subconjunto de expresiones regulares de la especificación. Validación:
-    scripts/pruebas/probar-sigma.py contra evidence/f6-t1685-borrado-registros.json.
-    ATT&CK v20 (ADR-010): T1685.005 Clear Windows Event Logs, táctica Defense Impairment. La regla
-    Wazuh lleva T1070.001 en <mitre> porque la base de Wazuh 4.14.10 no tiene T1685.005.
+    Sigma equivalent of Wazuh rule 100952 (detections/wazuh/t1685_log_clearing.xml).
+    PowerShell (Windows PowerShell or pwsh) with Clear-EventLog on the command line.
+    Difference: Wazuh requires word boundaries (\b); Sigma uses contains, because \b is not in the
+    regular expression subset of the specification. Validation:
+    scripts/tests/test-sigma.py against evidence/f6-t1685-log-clearing.json.
+    ATT&CK v20 (ADR-010): T1685.005 Clear Windows Event Logs, Defense Impairment tactic. The Wazuh
+    rule carries T1070.001 in <mitre> because Wazuh 4.14.10's database does not have T1685.005.
 references:
     - https://attack.mitre.org/techniques/T1685/005/
     - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml
@@ -29,5 +29,5 @@ detection:
         CommandLine|contains: 'Clear-EventLog'
     condition: all of selection_*
 falsepositives:
-    - Scripts de mantenimiento que vacían registros.
+    - Maintenance scripts that clear logs.
 level: high

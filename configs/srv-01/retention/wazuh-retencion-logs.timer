@@ -1,0 +1,12 @@
+# /etc/systemd/system/wazuh-retencion-logs.timer (ADR-003)
+# 03:30, outside the window of the production service's daily backup (04:45 UTC).
+# Unit name and Description are kept as deployed (Spanish): "Daily retention of the Wazuh manager's logs".
+[Unit]
+Description=Retención diaria de los logs del Wazuh manager
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# Reingesta de alertas rotadas de Wazuh (ossec-alerts-DD.json.gz) para rellenar huecos de indexación.
-# Copia literal del script "recovery.py" de la documentación oficial de Wazuh, sección "Restoring old logs":
+# Reingestion of rotated Wazuh alerts (ossec-alerts-DD.json.gz) to fill indexing gaps.
+# Verbatim copy of the "recovery.py" script from the official Wazuh documentation, "Restoring old logs" section:
 # https://documentation.wazuh.com/current/migration-guide/restoring/wazuh-central-components.html#restoring-old-logs
-# (consultada el 2026-11-30). Cambios: solo esta cabecera y el shebang (python3); comprobado con diff.
-# Uso en el home-soc-lab: docs/playbooks/reingesta-hueco-indexacion.md (ADR-001).
+# (consulted on 2026-11-30). Changes: only this header and the shebang (python3); checked with diff.
+# Use in home-soc-lab: docs/playbooks/indexing-gap-reingestion.md (ADR-001).
 
 import gzip
 import time

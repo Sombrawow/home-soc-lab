@@ -1,0 +1,21 @@
+<!--
+  Disk alert at 80 % (ADR-003, CLAUDE.md §Production). It is added to /var/ossec/etc/rules/local_rules.xml.
+  Data source: output of `df -P`, which the manager collects every 360 s (stock localfile in ossec.conf).
+  Stock rule 531 only covers 100 %; this one covers 80 % to 99 %.
+  Syntax: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/regex.html (PCRE2)
+  Custom IDs: 100000-120000 (https://documentation.wazuh.com/current/user-manual/ruleset/rules/custom.html)
+  Known false positives: read-only partitions that are always at 100 % (covered by 531, not by this one)
+  and, unverified, snap or loop mounts that appear as /dev/loop* with high usage.
+  Test: wazuh-logtest with the line
+    ossec: output: 'df -P': /dev/sda1 1000000 850000 150000 85% /
+  The group name "disco" is Spanish for "disk"; it is kept as deployed.
+-->
+<group name="local,disco,">
+  <rule id="100100" level="10" ignore="7200">
+    <if_sid>530</if_sid>
+    <match>ossec: output: 'df -P': /dev/</match>
+    <regex type="pcre2">\s(8\d|9\d)%\s</regex>
+    <description>Partition usage between 80 and 99 percent (disk monitor).</description>
+    <group>low_diskspace,</group>
+  </rule>
+</group>

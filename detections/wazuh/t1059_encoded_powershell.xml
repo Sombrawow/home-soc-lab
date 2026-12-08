@@ -1,0 +1,107 @@
+<!--
+  F6 · Rule 100960 · Author: Javier G. (parents, expression and level); review and header: Claude (not scored)
+  PowerShell launched with a Base64-encoded command (-EncodedCommand and variants) from
+  any parent process. It covers the gap left by official rules 92057 (powershell.exe parent),
+  92059 (sdbinst) and 92071 (WMI).
+
+  MITRE ATT&CK: T1059.001 Command and Scripting Interpreter: PowerShell (Execution).
+    T1027.010 Obfuscated Files or Information: Command Obfuscation is not added (ID
+    unverified): the Base64 of -EncodedCommand is often legitimate transport (Claude Code,
+    management tools) and not obfuscation; only what the event proves is tagged.
+  Data source: Sysmon EventID 1 (process creation) on the Windows agent.
+    Fields: win.eventdata.originalFileName (identifies PowerShell even if the executable is
+    renamed or copied) and win.eventdata.commandLine (parameter and Base64). parentImage and user
+    only in the description, for triage.
+    Parameter according to Microsoft Learn: -EncodedCommand (aliases -e and -ec in pwsh 7), Base64 of
+    UTF-16LE, case-insensitive; in cmd.exe both - and / are accepted; -EncodedArguments in 5.1.
+    https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1
+    https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh?view=powershell-7.5
+    Checked in the test (2026-12-04): PowerShell 5.1 accepts -enc and -e; it does NOT accept -enc:
+    (it treats it as a command name). pwsh 7: with ADR-004's original configuration,
+    Sysmon did not log its process creation (sysmon-modular includes every
+    powershell.exe, l. 2703, but pwsh.exe only with Clear-EventLog, l. 2214). Fixed with
+    ADR-014's derived configuration (2026-12-08); originalFileName pwsh.dll checked
+    on a real event.
+    Syntax: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+  Design:
+    Parents: analysisd tries a rule's children, goes down the first one that matches, and
+      custom rules are loaded last. An official rule that matches first takes the event
+      and 100960 is not evaluated. That is why the rule hangs from:
+      - 61603 (base of sysmon_event1): normal case, at the end of the list.
+      - Low-level official rules (0-6) that may match an encoded PowerShell and would
+        bury it: 92000 (wscript/cscript parent) and its child 92003 (powershell copied to
+        Temp/Public), 92021 (intermittent FN because its regex has no leading \b: -Uri, Password...),
+        92027 (powershell parent), 92028 (level 0, silences) and its child 92029, 92032 (cmd /C,
+        ~490 cases in 14 days) and its child 92034 ("view" may appear by chance in a long
+        Base64), 92065 (parent in Windows\Temp), 92068 (PsExec).
+      Discarded: 92001, 92002, 92023, 92031, 92036 (their fields cannot match an
+      encoded PowerShell) and 92035 ("domain" by chance in Base64: negligible probability).
+      It does not hang from 92046 (fodhelper) or 92053 (wscript /b /e:jscript): they are level 12 and
+      the analyst already gets a serious alert from the same event.
+      Pending assumption: that siblings are evaluated in file order. The data for
+      92057 (below) does not confirm it; it is validated rule by rule in the test.
+      Cost: each ID is a dependency on the official ruleset. Review the list after each
+      Wazuh update (new rules, new children, renumbering).
+    Overlap with 92057: with a PowerShell parent, 92057 wins (19 alerts in 30 days; 92027,
+      none) and 100960 does not fire. Claude Code's noise currently comes in as High through
+      92057: candidate for tuning before F7. It does not hang from 92057: 100960 (level 8)
+      would replace its level 12 alert in malicious cases too.
+    Expression: only exact prefixes of -encodedcommand and -encodedarguments, plus -ec. It excludes
+      -Encoding, -Environment, -EntryType, -ExecutionPolicy, -ep and -ea. Separator - or /;
+      before it, a space or quote (covers "powershell.exe"-enc); after it, spaces or a colon
+      (-enc:); Base64 of 8 or more characters, quoted or not. Tested in Python (re engine,
+      2026-12-04) against 24 cases: 23 correct; it does not detect the long dash (limitation).
+  Level 8 (Medium risk, Javier G.'s decision "C" of 2026-12-04, ADR-011): a frequent signal in real
+    attacks, but with known, recurring false positives on LAPTOP; a high level would fill
+    the alert queue with the tool's own activity.
+  Known false positives: Claude Code's PowerShell tool (powershell -NoProfile
+    -encodedCommand ...), 19 cases on LAPTOP in 14 days (2026-11-22). No exception by process:
+    an exclusion by image name (claude.exe) is trivial to spoof and would give an
+    attacker a silent path; the parent appears in the description so triage can be closed in seconds.
+    Other possible ones: management agents (Intune, SCCM, RMM), installers and package managers,
+    editor extensions and administration scripts that use -EncodedCommand to avoid
+    quoting problems.
+  Limitations: code decoded inside a script without -EncodedCommand
+    ([Convert]::FromBase64String with -Command); command over stdin (-Command -); other
+    obfuscations without Base64 in the parameter. Script Block Logging (EventID 4104) is not collected
+    on LAPTOP. Unicode dashes (en dash, em dash): unverified whether PowerShell accepts them; if it does,
+    they are not detected. Base64 shorter than 8 characters. With a PowerShell parent, 92057 fires
+    and this one does not. Parents with their own official rule under sysmon_event1 not listed above
+    may mask it; with a fodhelper (92046) or wscript /b /e:jscript (92053) parent, the
+    level 12 official rule fires and this one does not.
+  Validation test (LAPTOP, from cmd.exe; run by Javier G.):
+    1. Generate the Base64: [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('Write-Output soc-lab'))
+    2. cmd /c powershell -enc <Base64>              → 100960 must fire (via 92032)
+    3. powershell -e <Base64> and powershell /EncodedCommand "<Base64>" → 100960
+    4. Copy powershell.exe to %TEMP% and launch it with -enc → 100960 (via 92003)
+    5. pwsh -ec <Base64> (the ADR-014 test used -EncodedCommand) → 100960 (confirms pwsh.dll)
+    6. –enc with a long dash and -enc:<Base64>       → note whether PowerShell accepts them
+    Negative controls: powershell -ExecutionPolicy Bypass -Command "Write-Output soc-lab" and
+    powershell -Command "'x' | Out-File b.txt -Encoding Unicode" → 100960 must not fire.
+    Atomic Red Team: T1059.001 "-EncodedCommand parameter variations" (GUID 86a43bad-12e3-4e85-b97c-4d5cf25b95c3);
+    it requires a module not installed on LAPTOP, which is why the own commands are used.
+  Result (LAPTOP, 2026-12-04, run by Javier G. from PowerShell 5.1, not from cmd):
+    negative control -ExecutionPolicy → 92027, not 100960. cmd /c powershell -enc → 100960.
+    -e with a powershell parent → 92057 (expected). /EncodedCommand "…" with a powershell parent →
+    100960 and NOT 92057 (its expression requires "-": 100960 covers that evasion). -enc: →
+    100960 (an attempt PowerShell rejects). Renamed ps.exe → 100960 (image ps.exe,
+    originalFileName PowerShell.EXE). pwsh -ec → no Sysmon event (with ADR-004's original
+    configuration; fixed later with ADR-014, see below).
+  Result with ADR-014 (LAPTOP, 2026-12-08, Javier G. from cmd; portable pwsh 7.7.0, not
+    installed): pwsh.exe -EncodedCommand → 100960 (originalFileName pwsh.dll, parent cmd.exe);
+    renamed copy upd.exe → 100960. Key adr_014_pwsh in the evidence.
+  Evidence: evidence/f6-t1059-encoded-powershell.json
+-->
+<group name="soc_lab,f6,windows,sysmon,powershell,">
+
+  <rule id="100960" level="8">
+    <if_sid>61603, 92000, 92003, 92021, 92027, 92028, 92029, 92032, 92034, 92065, 92068</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(?:powershell\.exe|pwsh\.dll)$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\s|")[-/]e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?|a(?:r(?:g(?:u(?:m(?:e(?:n(?:t(?:s)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?(?:\s+|:)"?[A-Za-z0-9+/=]{8,}</field>
+    <description>SOC-LAB: PowerShell with a Base64-encoded command (parent: $(win.eventdata.parentImage), user: $(win.eventdata.user))</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+
+</group>

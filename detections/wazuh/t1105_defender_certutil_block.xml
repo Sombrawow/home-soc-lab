@@ -1,0 +1,56 @@
+<!--
+  F6 · Rule 100981 · Author: Claude (at Javier G.'s request: "another rule and add the Defender channel", 2026-12-06)
+  Microsoft Defender blocks a download with certutil (-urlcache / -verifyctl): the attempt that
+  Defender has already stopped is tagged as T1105.
+
+  Context: 100980 (Sysmon EID 1, t1105_certutil_download.xml) could not be validated on LAPTOP because
+  Defender blocked the test's three downloads before the process was created (1116
+  Trojan:Win32/Ceprolad.A and .B, 2026-12-06 14:15 UTC): no process, no EID 1. The attempt only
+  remains in Microsoft-Windows-Windows Defender/Operational, which LAPTOP was not sending (ADR-012).
+
+  MITRE ATT&CK (checked on 2026-12-06 at attack.mitre.org, v20): T1105 Ingress Tool Transfer,
+    Command and Control tactic (TA0011); certutil is cited in the description.
+    https://attack.mitre.org/techniques/T1105/  T1105 is in Wazuh 4.14.10's database.
+  Data source: Microsoft-Windows-Windows Defender/Operational channel, EventID 1116 (detection).
+    Collection: https://documentation.wazuh.com/current/user-manual/capabilities/malware-detection/win-defender-logs-collection.html
+    Field: win.eventdata.path. In the real 1116 from LAPTOP (read with wevtutil on 2026-12-06), Path =
+    "CmdLine:_C:\Windows\System32\certutil.exe /urlcache /f https://... b.txt"; Threat Name =
+    Trojan:Win32/Ceprolad.A. Name of the decoded field ("path", as in the example in the
+    Wazuh documentation): confirmed in the test.
+    Syntax: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+  Parent: 62123 (0600-win-wdefender_rules.xml, v4.14.10: 1116 with severityValue WARNING, level 12, no
+    MITRE; https://raw.githubusercontent.com/wazuh/wazuh/v4.14.10/ruleset/rules/0600-win-wdefender_rules.xml). 100981 keeps the level and adds the technique so that the attempt counts in the MITRE
+    matrix and on the F5 dashboard. The expression looks at the command line, not at the threat name:
+    Microsoft may change the family name (Ceprolad.A, .B...).
+
+  Known false positives:
+    - Defender detections on legitimate uses of certutil: there are public cases of Ceprolad.A with
+      "certutil -ping -kerberos" (https://www.gradenegger.eu/en/windows-defender-recognizes-certutil-as-malware-win32-ceprolad-a/);
+      those do not carry -urlcache/-verifyctl and do not trigger 100981 (they stay in 62123).
+    - Administrators downloading a CRL with -urlcache: Defender would also block it.
+    Baseline: no certutil in the indexer (30 days) or in local Sysmon; the Defender channel was not
+    collected before ADR-012.
+  Limitations: it only sees what Defender detects. If Defender is disabled or does not recognize the
+    variant, coverage falls to 100980 (Sysmon), which remains deployed but without evidence.
+  Level: 12 (that of official rule 62123) → High risk (ADR-007): notification and playbook in F8.
+
+  Validation (2026-12-06, LAPTOP, Javier G. from a non-administrator cmd; rule deployed at 14:25 UTC,
+    channel added at 14:28 UTC): Atomic Red Team T1105 "certutil download (urlcache)", GUID
+    dd3b61dd-7bbc-48cd-ab51-49ad1a776df0, and "certutil download (verifyctl)", GUID
+    ffd492e3-0455-4518-9fb1-46527c9f241b, plus "certutil /urlcache /f". All three blocked by
+    Defender ("Access denied") → 100981 level 12, T1105 / Command and Control (14:29:12-14:29:14).
+    Field "path" confirmed. Expression tested in Python: 8/8.
+    Evidence: evidence/f6-t1105-defender-certutil.json.
+-->
+<group name="soc_lab,f6,windows,windows_defender,command_and_control,">
+
+  <rule id="100981" level="12">
+    <if_sid>62123</if_sid>
+    <field name="win.eventdata.path" type="pcre2">(?i)certutil(?:\.exe)?["\s].*[-/](?:urlcache|verifyctl)\b</field>
+    <description>SOC-LAB: Defender blocked a download with certutil ($(win.eventdata.path))</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+</group>

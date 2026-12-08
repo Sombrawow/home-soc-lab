@@ -1,0 +1,43 @@
+<!--
+  F6 · Author: Claude (at Javier G.'s request: "let's add the rule you recommend for eventid 104")
+  Windows records in the System channel that an event log has been cleared (EventID 104).
+  It complements 100950 and 100952 (t1685_log_clearing.xml, wevtutil/Clear-EventLog command
+  in Sysmon): this one sees the result of the clearing even if it is done another way (Event Viewer,
+  API, custom tool).
+
+  MITRE ATT&CK: T1685.005 Clear Windows Event Logs (tactic TA0112 Defense Impairment) in ATT&CK
+    v19 (https://attack.mitre.org/techniques/T1685/005/). The <mitre> block carries T1070.001, its
+    previous ID, because Wazuh 4.14.10's MITRE database does not have T1685.005: with the new ID the
+    alert would go out without MITRE data (Javier G.'s decision; see ADR-010).
+  Data source: System channel from the Windows agent (eventchannel), provider
+    Microsoft-Windows-Eventlog, EventID 104 (message on LAPTOP, Spanish locale: "Se borró el archivo
+    de registro Application.", i.e. "The Application log file was cleared."). No official Microsoft
+    documentation found for 104. 1102 (Security log cleared) is already covered by official rule
+    60117 (0580-win-security_rules.xml).
+  Parent: official rule 63104 "A Windows log file was cleared" (0610-win-ms_logs_rules.xml,
+    level 5, T1070), chain 60002 -> 60007 (Eventlog provider) -> 63100 -> 63104. This rule
+    raises it to level 12 and maps it to the sub-technique. v1 hung from 61100-61103 and did not
+    fire in the 2026-12-04 test: 60007 is a child of 60002 and is evaluated before 61100, so the
+    event never reaches that branch (analysisd goes down the first child that matches).
+    Syntax: https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+  Level 12 (High), the same as 100950 (Javier G.'s decision): on a user machine, clearing
+    a log is almost never legitimate.
+  Known false positives: an administrator clearing a log by hand to debug; maintenance or
+    "cleanup" software that clears logs; reinstalling or resetting the system.
+  Limitation: if the attacker disables the event log service or deletes the .evtx files on
+    disk, there is no 104. Nor does it see the clearing of the Security log (that is 1102).
+  Validation test: Atomic Red Team T1685.005 test 1 "Clear Logs" (formerly T1070.001; GUID
+    e6abb60e-26b8-41da-8aae-0c35174b0967), `wevtutil cl Application` in an administrator console
+    on LAPTOP (run by Javier G.). 100951 must fire and, because of the command, 100950.
+  Evidence: evidence/f6-t1685-log-clearing.json
+-->
+<group name="soc_lab,f6,windows,logs_cleared,">
+  <rule id="100951" level="12">
+    <if_sid>63104</if_sid>
+    <options>no_full_log</options>
+    <description>SOC-LAB: a Windows event log has been cleared (EventID 104)</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+</group>

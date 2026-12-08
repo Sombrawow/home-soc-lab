@@ -1,6 +1,6 @@
-## Fragmento de /etc/wazuh-indexer/jvm.options (el resto del archivo queda como viene en el paquete).
-## La VM tiene 6 GB fijos; Wazuh recomienda un heap de la mitad de la RAM, con Xms igual a Xmx.
-## Por defecto venía 1g. Decisión: docs/adr/002-recursos-vm-portatil.md
-## Fuente: https://documentation.wazuh.com/current/user-manual/wazuh-indexer/wazuh-indexer-tuning.html
+## Excerpt from /etc/wazuh-indexer/jvm.options (the rest of the file stays as shipped in the package).
+## The VM has a fixed 6 GB; Wazuh recommends a heap of half the RAM, with Xms equal to Xmx.
+## The default was 1g. Decision: docs/adr/002-laptop-vm-resources.md
+## Source: https://documentation.wazuh.com/current/user-manual/wazuh-indexer/wazuh-indexer-tuning.html
 -Xms3g
 -Xmx3g
