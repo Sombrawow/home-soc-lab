@@ -109,4 +109,4 @@ scripts/      enrolado de agentes, despliegue de reglas, panel y pruebas
 
 F7, cola de alertas y casos con DFIR-IRIS · F8, respuesta y notificación · F9, threat intel · F10, Velociraptor (opcional) · F11, Microsoft Sentinel (opcional) · F12, informe de defensa.
 
-Autor: Javier G.
+Autor: Javier G. · Contacto: jvrgs98@gmail.com
